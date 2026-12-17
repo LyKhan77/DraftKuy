@@ -47,13 +47,13 @@
 ---
 
 ## Slice 3 — Content Calendar, Scheduler Worker, Mock Publisher & Alerts (`0.3.0`)
-- [ ] **Task 21:** Migrasi `00003_slice3_scheduler_alerts.sql` (webhook `workspaces`, `publish_logs`, `notifications`)
-- [ ] **Task 22:** Kontrak `PublisherAdapter` & `internal/publisher/mock` (`[MOCK_TRANSIENT]`, `[MOCK_PERMANENT]`, `[MOCK_DELAY_3S]`)
-- [ ] **Task 23:** `internal/posts` Aksi Jadwal (`Schedule`, `Unschedule`, `PublishNow`, `Retry` idempotensi + rollup status)
-- [ ] **Task 24:** `internal/notifier` (In-App Alerts, Async Telegram Bot & Discord Webhook + `test-webhook`)
-- [ ] **Task 25:** `internal/scheduler` (Ticker 30s + `wakeCh`, `SKIP LOCKED`, semaphore 3, stale lock 10m, backoff 3×, grace 2h)
-- [ ] **Task 26:** Concurrency & Idempotency Postgres 18 Integration Tests (0 double-post & `partial_failed`)
-- [ ] **Task 27:** Frontend Content Calendar (`/calendar` Bulan/Minggu + Drag-Drop + Slide-Over Detail Drawer)
+- [x] **Task 21:** Migrasi `00003_slice3_scheduler_alerts.sql` (webhook `workspaces`, `publish_logs`, `notifications`) — `2026-12-17` (`95948b4`)
+- [x] **Task 22:** Kontrak `PublisherAdapter` & `internal/publisher/mock` (`[MOCK_TRANSIENT]`, `[MOCK_PERMANENT]`, `[MOCK_DELAY_3S]`) — `2026-12-17` (`241f88f`)
+- [x] **Task 23:** `internal/posts` Aksi Jadwal (`Schedule`, `Unschedule`, `PublishNow`, `Retry` idempotensi + rollup status) — `2026-12-17` (`9ff911b`)
+- [x] **Task 24:** `internal/notifier` (In-App Alerts, Async Telegram Bot & Discord Webhook + `test-webhook`) — `2026-12-17` (`eec4ed2`)
+- [x] **Task 25:** `internal/scheduler` (Ticker 30s + `wakeCh`, `SKIP LOCKED`, semaphore 3, stale lock 10m, backoff 3×, grace 2h) — `2026-12-17` (`eca3aeb`)
+- [x] **Task 26:** Concurrency & Idempotency Postgres 18 Integration Tests (0 double-post & `partial_failed`) — `2026-12-17` (`eca3aeb`)
+- [-] **Task 27:** Frontend Content Calendar (`/calendar` Bulan/Minggu + Drag-Drop + Slide-Over Detail Drawer)
 - [ ] **Task 28:** Frontend Notification Center & Settings Tab Webhook Telegram/Discord
 
 ---

@@ -11,6 +11,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
+### Added
+- Migrasi `00003_slice3_scheduler_alerts.sql` (`workspaces` kolom webhook terenkripsi Telegram Bot/Discord, tabel `publish_logs`, tabel `notifications`).
+- Kontrak `internal/publisher.PublisherAdapter` & `internal/publisher/mock` dengan simulasi deterministik (`[MOCK_TRANSIENT]`, `[MOCK_PERMANENT]`, `[MOCK_DELAY_3S]`).
+- Aksi jadwal & rollup di `internal/posts/schedule.go` (`Schedule`, `Unschedule`, `PublishNow`, `RetryFailed`, serta `RollupPostStatusTx` dengan row lock `FOR UPDATE` pada induk post).
+- Paket `internal/notifier` untuk alert in-app cursor-paginated, `NotifyDeduplicated`, pengiriman async Telegram Bot & Discord Webhook (retry 5xx/429), serta `TestWebhook`.
+- Worker `internal/scheduler` (`FOR UPDATE OF pt SKIP LOCKED`, semaphore batas 3 target paralel, timeout 5 menit, backoff `+1m/+5m/+15m`, jendela toleransi 2 jam → `missed`, dan pemulihan stale lock > 10 menit tanpa auto-republish).
+- Endpoint HTTP Slice 3 (`POST /api/v1/posts/{id}/{schedule,unschedule,publish-now,retry}`, `GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`, `POST /api/v1/workspace/test-webhook`) terhubung di `cmd/server/main.go`.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
