@@ -11,6 +11,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+- **Slice 3 Selesai (Content Calendar, Worker Scheduler, Mock Publisher & Alerting):**
+- Halaman `/calendar` dengan tampilan **Bulan & Minggu**, *drag-and-drop* penjadwalan ulang berbasis `@dnd-kit/core` sesuai zona waktu workspace, serta slide-over Detail Drawer (ringkasan target, link post terbit, riwayat `publish_logs`, Jadwal Ulang, Batal Jadwal, Terbitkan Sekarang, dan Coba Ulang Target Gagal).
+- Bilah penjadwalan & publikasi langsung di `/composer` (auto-save sebelum *Schedule* / *Publish Now*, *Unschedule*, *Retry* target gagal/terlewat dengan mode `patch_targets_only`, banner isu validasi per platform, dan panel Status Target & Log Publikasi).
+- Komponen `NotificationBell` pada topbar `AppShell` dengan badge jumlah belum dibaca, popover riwayat peringatan, navigasi ke post terkait, dan tombol *Tandai semua dibaca*.
+- Bagian pengaturan **Notifikasi Webhook (Telegram & Discord)** khusus Owner di `/settings` dengan status konfigurasi terenkripsi, *Uji Kirim*, dan tombol hapus saluran.
+- Paritas i18n penuh ID/EN (`204/204` key), `tsc --noEmit` + Vite build sukses, embed Go binary bersih, dan `29/29` test Go lulus di 15 paket.
+
 ## [0.2.1] - 2026-12-17
 
 ### Added

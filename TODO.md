@@ -53,13 +53,13 @@
 - [x] **Task 24:** `internal/notifier` (In-App Alerts, Async Telegram Bot & Discord Webhook + `test-webhook`) — `2026-12-17` (`eec4ed2`)
 - [x] **Task 25:** `internal/scheduler` (Ticker 30s + `wakeCh`, `SKIP LOCKED`, semaphore 3, stale lock 10m, backoff 3×, grace 2h) — `2026-12-17` (`eca3aeb`)
 - [x] **Task 26:** Concurrency & Idempotency Postgres 18 Integration Tests (0 double-post & `partial_failed`) — `2026-12-17` (`eca3aeb`)
-- [-] **Task 27:** Frontend Content Calendar (`/calendar` Bulan/Minggu + Drag-Drop + Slide-Over Detail Drawer)
-- [ ] **Task 28:** Frontend Notification Center & Settings Tab Webhook Telegram/Discord
+- [x] **Task 27:** Frontend Content Calendar (`/calendar` Bulan/Minggu + Drag-Drop + Slide-Over Detail Drawer) — `2026-12-17` (`c532b79`)
+- [x] **Task 28:** Frontend Notification Center & Settings Tab Webhook Telegram/Discord — `2026-12-17` (`c532b79`)
 
 ---
 
 ## Slice 4 — Live OAuth2 & X / Instagram / TikTok Adapters (`0.4.0`)
-- [ ] **Task 29:** **[MANDATORY GATE]** Verifikasi Dokumentasi Resmi Live API Desember 2026 (X v2 Media, Meta IG Login/Graph, TikTok v2)
+- [-] **Task 29:** **[MANDATORY GATE]** Verifikasi Dokumentasi Resmi Live API Desember 2026 (X v2 Media, Meta IG Login/Graph, TikTok v2)
 - [ ] **Task 30:** Generic OAuth2 PKCE + Signed `HttpOnly` Cookie State (`/oauth/{platform}/start`, `/callback`, `/refresh`)
 - [ ] **Task 31:** Adapter Live X (`internal/publisher/x`) + suite `httptest.NewServer`
 - [ ] **Task 32:** Adapter Live Instagram (`internal/publisher/instagram`) + suite `httptest.NewServer`
