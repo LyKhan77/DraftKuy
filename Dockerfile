@@ -4,7 +4,7 @@ FROM node:24-alpine AS web-builder
 RUN corepack enable
 WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --config.minimum-release-age=0
 COPY web/ ./
 RUN pnpm run build
 
