@@ -563,6 +563,7 @@ func (w *Worker) hydrateTargetMedia(ctx context.Context, j targetJob) ([]validat
 			SizeBytes:  a.SizeBytes,
 			DurationMS: a.DurationMS,
 			PreviewURL: a.PreviewURL,
+			StorageKey: a.StorageKey,
 		}
 	}
 

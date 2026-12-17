@@ -40,6 +40,7 @@ type MediaInput struct {
 	SizeBytes  int64
 	DurationMS *int
 	PreviewURL string
+	StorageKey string
 }
 
 type InstagramOptions struct {

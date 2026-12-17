@@ -29,7 +29,13 @@ type Config struct {
 	S3AccessKey     string
 	S3SecretKey     string
 	S3PublicBaseURL string
-	PublisherMode   string
+	PublisherMode      string
+	XClientID          string
+	XClientSecret      string
+	InstagramAppID     string
+	InstagramAppSecret string
+	TikTokClientKey    string
+	TikTokClientSecret string
 }
 
 func Load() (Config, error) {
@@ -95,6 +101,12 @@ func Load() (Config, error) {
 		S3AccessKey:     s3AccessKey,
 		S3SecretKey:     s3SecretKey,
 		S3PublicBaseURL: s3PublicBase,
-		PublisherMode:   pubMode,
+		PublisherMode:      pubMode,
+		XClientID:          strings.TrimSpace(os.Getenv("X_CLIENT_ID")),
+		XClientSecret:      strings.TrimSpace(os.Getenv("X_CLIENT_SECRET")),
+		InstagramAppID:     strings.TrimSpace(os.Getenv("INSTAGRAM_APP_ID")),
+		InstagramAppSecret: strings.TrimSpace(os.Getenv("INSTAGRAM_APP_SECRET")),
+		TikTokClientKey:    strings.TrimSpace(os.Getenv("TIKTOK_CLIENT_KEY")),
+		TikTokClientSecret: strings.TrimSpace(os.Getenv("TIKTOK_CLIENT_SECRET")),
 	}, nil
 }
