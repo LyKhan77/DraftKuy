@@ -9,7 +9,9 @@ import (
 	"github.com/draftkuy/draftkuy/internal/accounts"
 	"github.com/draftkuy/draftkuy/internal/auth"
 	"github.com/draftkuy/draftkuy/internal/media"
+	"github.com/draftkuy/draftkuy/internal/notifier"
 	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/scheduler"
 	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -26,6 +28,8 @@ type Handler struct {
 	mediaSvc      *media.Service
 	acctSvc       *accounts.Service
 	postSvc       *posts.Service
+	notifSvc      *notifier.Service
+	worker        *scheduler.Worker
 }
 
 func (h *Handler) setSessionCookie(w http.ResponseWriter, rawToken string) {

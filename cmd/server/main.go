@@ -15,7 +15,11 @@ import (
 	"github.com/draftkuy/draftkuy/internal/db"
 	"github.com/draftkuy/draftkuy/internal/httpapi"
 	"github.com/draftkuy/draftkuy/internal/media"
+	"github.com/draftkuy/draftkuy/internal/notifier"
 	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/publisher"
+	"github.com/draftkuy/draftkuy/internal/publisher/mock"
+	"github.com/draftkuy/draftkuy/internal/scheduler"
 	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/draftkuy/draftkuy/web"
 )
@@ -68,9 +72,20 @@ func main() {
 	}
 
 	authSvc := auth.NewService(pool)
+	authSvc.SetEncryptionKey(cfg.EncryptionKey)
 	mediaSvc := media.NewService(pool, store)
 	acctSvc := accounts.NewService(pool)
 	postSvc := posts.NewService(pool, mediaSvc)
+	postSvc.SetPublisherMode(cfg.PublisherMode)
+	notifSvc := notifier.NewService(pool, cfg.EncryptionKey, cfg.AppURL)
+
+	adapters := map[string]publisher.PublisherAdapter{
+		"x":         mock.New("x"),
+		"instagram": mock.New("instagram"),
+		"tiktok":    mock.New("tiktok"),
+	}
+	worker := scheduler.NewWorker(pool, store, mediaSvc, notifSvc, cfg.EncryptionKey, adapters)
+	go worker.Start(ctx)
 
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
@@ -82,6 +97,8 @@ func main() {
 			MediaSvc:   mediaSvc,
 			AcctSvc:    acctSvc,
 			PostSvc:    postSvc,
+			NotifSvc:   notifSvc,
+			Worker:     worker,
 			SPAFS:      spaFS,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,

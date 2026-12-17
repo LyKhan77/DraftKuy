@@ -9,7 +9,9 @@ import (
 	"github.com/draftkuy/draftkuy/internal/auth"
 	"github.com/draftkuy/draftkuy/internal/config"
 	"github.com/draftkuy/draftkuy/internal/media"
+	"github.com/draftkuy/draftkuy/internal/notifier"
 	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/scheduler"
 	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/draftkuy/draftkuy/web"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,6 +25,8 @@ type ServerDeps struct {
 	MediaSvc   *media.Service
 	AcctSvc    *accounts.Service
 	PostSvc    *posts.Service
+	NotifSvc   *notifier.Service
+	Worker     *scheduler.Worker
 	SPAFS      fs.FS
 }
 
@@ -40,6 +44,8 @@ func NewServer(deps ServerDeps) http.Handler {
 		mediaSvc:      deps.MediaSvc,
 		acctSvc:       deps.AcctSvc,
 		postSvc:       deps.PostSvc,
+		notifSvc:      deps.NotifSvc,
+		worker:        deps.Worker,
 	}
 
 	mux := http.NewServeMux()
@@ -83,6 +89,15 @@ func NewServer(deps ServerDeps) http.Handler {
 		mux.Handle("PATCH /api/v1/posts/{id}", authMW(http.HandlerFunc(h.UpdatePost)))
 		mux.Handle("DELETE /api/v1/posts/{id}", authMW(http.HandlerFunc(h.DeletePost)))
 		mux.Handle("POST /api/v1/posts/{id}/duplicate", authMW(http.HandlerFunc(h.DuplicatePost)))
+		mux.Handle("POST /api/v1/posts/{id}/schedule", authMW(http.HandlerFunc(h.SchedulePost)))
+		mux.Handle("POST /api/v1/posts/{id}/unschedule", authMW(http.HandlerFunc(h.UnschedulePost)))
+		mux.Handle("POST /api/v1/posts/{id}/publish-now", authMW(http.HandlerFunc(h.PublishNowPost)))
+		mux.Handle("POST /api/v1/posts/{id}/retry", authMW(http.HandlerFunc(h.RetryPost)))
+	}
+	if deps.NotifSvc != nil {
+		mux.Handle("GET /api/v1/notifications", authMW(http.HandlerFunc(h.ListNotifications)))
+		mux.Handle("POST /api/v1/notifications/read-all", authMW(http.HandlerFunc(h.MarkNotificationsRead)))
+		mux.Handle("POST /api/v1/workspace/test-webhook", ownerOnly(h.TestWebhook))
 	}
 
 	if deps.SPAFS != nil {
