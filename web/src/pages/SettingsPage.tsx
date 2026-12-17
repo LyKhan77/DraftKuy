@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, ApiError } from "../lib/api";
 import { SessionData, User, useAuthActions } from "../hooks/useAuth";
+import { useAccounts, useInvalidateSlice2 } from "../hooks/useSlice2";
+import { PlatformIcon } from "../components/PlatformIcons";
 import { useI18n } from "../i18n";
 
 interface InviteItem {
@@ -13,15 +15,22 @@ interface InviteItem {
 export function SettingsPage({ session }: { session: SessionData }) {
   const { t, translateError } = useI18n();
   const { invalidateAuth } = useAuthActions();
+  const { invalidateAccounts } = useInvalidateSlice2();
   const qc = useQueryClient();
   const isOwner = session.user.role === "owner";
+  const isMockMode = session.publisher_mode === "mock";
 
   const [wsName, setWsName] = useState(session.workspace.name);
   const [timezone, setTimezone] = useState(session.workspace.timezone);
   const [inviteEmail, setInviteEmail] = useState("");
   const [latestInviteUrl, setLatestInviteUrl] = useState("");
+  const [mockPlatform, setMockPlatform] = useState<"x" | "instagram" | "tiktok">("x");
+  const [mockUsername, setMockUsername] = useState("");
+  const [mockDisplayName, setMockDisplayName] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  const accountsQuery = useAccounts();
 
   const teamQuery = useQuery({
     queryKey: ["team"],
@@ -41,7 +50,39 @@ export function SettingsPage({ session }: { session: SessionData }) {
       await invalidateAuth();
       setNotice(t("settingsSaved"));
     } catch (err) {
-      setError(err instanceof ApiError ? translateError(err.code, err.message) : t("err_DEFAULT"));
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    }
+  };
+
+  const createMockAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNotice("");
+    setError("");
+    try {
+      await apiFetch("/api/v1/accounts/mock", {
+        method: "POST",
+        body: JSON.stringify({
+          platform: mockPlatform,
+          username: mockUsername,
+          display_name: mockDisplayName || mockUsername
+        })
+      });
+      setMockUsername("");
+      setMockDisplayName("");
+      await invalidateAccounts();
+      setNotice(t("settingsSaved"));
+    } catch (err) {
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    }
+  };
+
+  const disconnectAccount = async (id: string) => {
+    setError("");
+    try {
+      await apiFetch(`/api/v1/accounts/${id}`, { method: "DELETE" });
+      await invalidateAccounts();
+    } catch (err) {
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
     }
   };
 
@@ -57,7 +98,7 @@ export function SettingsPage({ session }: { session: SessionData }) {
       setInviteEmail("");
       await qc.invalidateQueries({ queryKey: ["team"] });
     } catch (err) {
-      setError(err instanceof ApiError ? translateError(err.code, err.message) : t("err_DEFAULT"));
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
     }
   };
 
@@ -74,6 +115,12 @@ export function SettingsPage({ session }: { session: SessionData }) {
     await qc.invalidateQueries({ queryKey: ["team"] });
   };
 
+  const healthBadge = (st: string) => {
+    if (st === "expiring_soon") return { label: t("accountHealthExpiring"), bg: "var(--color-tag-amber)", color: "var(--color-status-amber)" };
+    if (st === "reconnect_required") return { label: t("accountHealthReconnect"), bg: "var(--color-tag-pink)", color: "var(--color-status-pink)" };
+    return { label: t("accountHealthActive"), bg: "var(--color-tag-green)", color: "var(--color-status-green)" };
+  };
+
   return (
     <div className="max-w-4xl grid gap-6">
       <div>
@@ -83,6 +130,89 @@ export function SettingsPage({ session }: { session: SessionData }) {
 
       {notice && <div className="rounded-xl px-4 py-2.5 text-xs font-medium" style={{ background: "var(--color-tag-green)", color: "var(--color-status-green)" }}>{notice}</div>}
       {error && <div className="rounded-xl px-4 py-2.5 text-xs font-medium" style={{ background: "var(--color-tag-pink)", color: "var(--color-status-pink)" }}>{error}</div>}
+
+      <div className="rounded-2xl p-5 grid gap-4" style={{ background: "var(--color-surface)", border: "1px solid var(--color-hairline)" }}>
+        <div>
+          <h2 className="text-base font-medium m-0">{t("settingsAccountsSection")}</h2>
+          {isMockMode && (
+            <p className="text-xs mt-1 mb-0" style={{ color: "var(--color-ink-muted)" }}>{t("settingsAccountsHint")}</p>
+          )}
+        </div>
+
+        {isOwner && isMockMode && (
+          <form onSubmit={createMockAccount} className="grid md:grid-cols-4 gap-2.5">
+            <select
+              value={mockPlatform}
+              onChange={(e) => setMockPlatform(e.target.value as "x" | "instagram" | "tiktok")}
+              className="rounded-full px-3.5 h-9 text-xs outline-none"
+              style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)" }}
+            >
+              <option value="x">X (Twitter)</option>
+              <option value="instagram">Instagram</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+            <input
+              required
+              value={mockUsername}
+              onChange={(e) => setMockUsername(e.target.value)}
+              placeholder={t("mockUsername")}
+              className="rounded-full px-3.5 h-9 text-xs outline-none"
+              style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)" }}
+            />
+            <input
+              value={mockDisplayName}
+              onChange={(e) => setMockDisplayName(e.target.value)}
+              placeholder={t("mockDisplayName")}
+              className="rounded-full px-3.5 h-9 text-xs outline-none"
+              style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)" }}
+            />
+            <button type="submit" className="h-9 px-4 rounded-full text-xs font-medium cursor-pointer" style={{ background: "var(--color-primary)", color: "var(--color-on-primary)" }}>
+              {t("mockAddBtn")}
+            </button>
+          </form>
+        )}
+
+        <div className="grid gap-2">
+          {accountsQuery.data?.items.map((acc) => {
+            const badge = healthBadge(acc.health_status);
+            return (
+              <div key={acc.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-2.5" style={{ border: "1px solid var(--color-hairline-soft)" }}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-full grid place-items-center shrink-0" style={{ background: "var(--color-surface-raised)" }}>
+                    <PlatformIcon platform={acc.platform} size={15} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium flex items-center gap-2">
+                      <span className="truncate">{acc.display_name}</span>
+                      {acc.is_mock && (
+                        <span className="font-mono-data text-[10px] px-1.5 py-0.5 rounded" style={{ background: "var(--color-surface-raised)", color: "var(--color-ink-muted)" }}>
+                          {t("accountMockBadge")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-mono-data" style={{ color: "var(--color-ink-muted)" }}>{acc.username}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="h-6 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center" style={{ background: badge.bg, color: badge.color }}>
+                    {badge.label}
+                  </span>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => disconnectAccount(acc.id)}
+                      className="h-7 px-3 rounded-full text-xs cursor-pointer"
+                      style={{ color: "var(--color-status-pink)", border: "1px solid var(--color-tag-pink)" }}
+                    >
+                      {t("accountDisconnect")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       <form onSubmit={saveWorkspace} className="rounded-2xl p-5 grid gap-4" style={{ background: "var(--color-surface)", border: "1px solid var(--color-hairline)" }}>
         <h2 className="text-base font-medium m-0">{t("settingsWorkspaceSection")}</h2>
