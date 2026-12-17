@@ -70,8 +70,8 @@
 ---
 
 ## Slice 5 — Hardening, Export JSON, Docker Packaging & E2E Smoke (`0.5.0`)
-- [-] **Task 36:** `GET /api/v1/workspace/export` (Backup JSON Portabel) + Tombol Export di Settings
-- [ ] **Task 37:** Security Hardening Audit (CSP, Security Headers, CSRF, Rate Limiter, JSON Error 404/405)
-- [ ] **Task 38:** Multi-Stage Non-Root `Dockerfile` & `docker-compose.yml` 2 Container (`draftkuy` + `postgres:18-alpine`)
-- [ ] **Task 39:** Automated E2E Docker Compose Smoke Script (`PUBLISHER_MODE=mock`)
-- [ ] **Task 40:** `README.md` Panduan Self-Hosted, Storage R2/S3, Reverse Proxy HTTPS, dan Setup OAuth X/Meta/TikTok
+- [x] **Task 36:** `GET /api/v1/workspace/export` (Backup JSON Portabel) + Tombol Export di Settings — `2026-12-17` (`1d45a07`)
+- [x] **Task 37:** Security Hardening Audit (CSP, Security Headers, CSRF, Rate Limiter, JSON Error 404/405) — `2026-12-17` (`1d45a07`)
+- [x] **Task 38:** Multi-Stage Non-Root `Dockerfile` & `docker-compose.yml` 2 Container (`draftkuy` + `postgres:18-alpine`) — `2026-12-17` (`6cc54be`, `23644ee`)
+- [x] **Task 39:** Automated E2E Docker Compose Smoke Script (`PUBLISHER_MODE=mock`) — `2026-12-17` (`23644ee`)
+- [x] **Task 40:** `README.md` Panduan Self-Hosted, Storage R2/S3, Reverse Proxy HTTPS, dan Setup OAuth X/Meta/TikTok — `2026-12-17` (Slice 5)

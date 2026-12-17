@@ -11,6 +11,22 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-17
+
+### Added
+- **Rilis Penuh MVP Self-Hosted DraftKuy (Slices 1–5 Lengkap):**
+  Seluruh alur fondasi otentikasi/RBAC, media & Composer split-view, Board Kanban/List, Content Calendar, worker scheduler PostgreSQL `SKIP LOCKED`, notifikasi in-app + Telegram/Discord, live OAuth2 PKCE + adapter X/Instagram/TikTok, ekspor JSON portabel, hardening keamanan, dan kemasan Docker Compose 2-container terverifikasi end-to-end.
+
+## [0.5.0] - 2026-12-17
+
+### Added
+- **Slice 5 Selesai (Hardening, Export JSON, Docker Packaging & E2E Smoke):**
+- Endpoint Owner-only `GET /api/v1/workspace/export` (`schema_version: 1`) + tombol **Ekspor Backup JSON** di `/settings` dengan verifikasi nol kebocoran secret (`password_hash`, `argon2id`, token OAuth, webhook).
+- Hardening keamanan API (`Content-Security-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `CSRFOriginCheck`, serta `APIJSONErrorWrapper` untuk respons JSON standar pada 404/405 `/api/*`).
+- Packaging container produksi multi-stage non-root (`Dockerfile`, `.dockerignore`, `docker-compose.yml` 2 container `postgres:18-alpine` + `draftkuy`, `.env.example`).
+- Skrip E2E lintas platform `scripts/smoke-e2e.mjs` terverifikasi langsung terhadap stack Docker Compose (`setup` → `accounts/mock` → `media/upload` → `posts` → `publish-now` → polling `posted` → `workspace/export` → `404` JSON).
+- Dokumentasi lengkap self-hosted di `README.md`.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
