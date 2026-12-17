@@ -33,16 +33,16 @@
 ---
 
 ## Slice 2 — Media Library, Post CRUD, Board & Split-View Composer (`0.2.0`)
-- [ ] **Task 11:** Migrasi `00002_slice2_accounts_media_posts.sql` (`social_accounts`, `media_assets`, `posts`, `post_media`, `post_targets`)
-- [ ] **Task 12:** `internal/storage` (`StorageProvider`: `local` atomic + HMAC-signed 2h URL + HTTP `Range`, dan `s3`)
-- [ ] **Task 13:** `internal/media` (Streaming Multipart, Magic-Bytes MIME, 20MB/500MB limit, 3-point `409 MEDIA_IN_USE` lock)
-- [ ] **Task 14:** Social Accounts API (`GET /accounts`, `DELETE /accounts/{id}` soft-disconnect + `409`, `POST /accounts/mock`)
-- [ ] **Task 15:** `internal/validator` (Pure-Go `ValidateDraft` untuk X, Instagram, dan TikTok + unit tests)
-- [ ] **Task 16:** `internal/posts` (CRUD `Base Draft` + overrides, `expected_updated_at` `409`, Duplicate 1-klik, Board & Calendar queries)
-- [ ] **Task 17:** HTTP Handlers `/media`, `/media/files/*`, `/accounts`, `/posts` + Postgres 18 Integration Tests
-- [ ] **Task 18:** Frontend Media Library (`/media`) dengan XHR Progress/Abort & Video Metadata Probe
-- [ ] **Task 19:** Frontend Draft Board (`/board` Kanban 5 Kolom + List Toggle + `@dnd-kit` Optimistic + Mock Accounts)
-- [ ] **Task 20:** Frontend Split-View Composer (`/composer`, Override Tabs + Reset, Video Cover Scrubber + IG Cover, Live Preview)
+- [x] **Task 11:** Migrasi `00002_slice2_accounts_media_posts.sql` (`social_accounts`, `media_assets`, `posts`, `post_media`, `post_targets`) — `2026-12-17` (`ceead63`)
+- [x] **Task 12:** `internal/storage` (`StorageProvider`: `local` atomic + HMAC-signed 2h URL + HTTP `Range`, dan `s3`) — `2026-12-17` (`8f57b1d`)
+- [x] **Task 13:** `internal/media` (Streaming Multipart, Magic-Bytes MIME, 20MB/500MB limit, 3-point `409 MEDIA_IN_USE` lock) — `2026-12-17` (`e2b230b`)
+- [x] **Task 14:** Social Accounts API (`GET /accounts`, `DELETE /accounts/{id}` soft-disconnect + `409`, `POST /accounts/mock`) — `2026-12-17` (`bc24a03`)
+- [x] **Task 15:** `internal/validator` (Pure-Go `ValidateDraft` untuk X, Instagram, dan TikTok + unit tests) — `2026-12-17` (`50b5f57`)
+- [x] **Task 16:** `internal/posts` (CRUD `Base Draft` + overrides, `expected_updated_at` `409`, Duplicate 1-klik, Board & Calendar queries) — `2026-12-17` (`7e6dcf7`)
+- [x] **Task 17:** HTTP Handlers `/media`, `/media/files/*`, `/accounts`, `/posts` + Postgres 18 Integration Tests — `2026-12-17` (`e60fb6f`)
+- [x] **Task 18:** Frontend Media Library (`/media`) dengan XHR Progress/Abort & Video Metadata Probe — `2026-12-17` (`37df692`)
+- [x] **Task 19:** Frontend Draft Board (`/board` Kanban 5 Kolom + List Toggle + `@dnd-kit` Optimistic + Mock Accounts) — `2026-12-17` (`7980e73`)
+- [x] **Task 20:** Frontend Split-View Composer (`/composer`, Override Tabs + Reset, Video Cover Scrubber + IG Cover, Live Preview) — `2026-12-17` (`343265c · v0.2.0`)
 
 ---
 

@@ -11,6 +11,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- Migrasi PostgreSQL 18 `00002_slice2_accounts_media_posts.sql` (`social_accounts`, `media_assets` dengan `purpose`, `posts`, `post_media`, `post_targets`) serta validasi config S3/R2 di `internal/config`.
+- Paket `internal/storage` (`StorageProvider`: driver `local` dengan penulisan atomic + HMAC-signed URL 2 jam + byte `Range`, serta driver `s3` streaming multipart via `aws-sdk-go-v2`).
+- Paket `internal/media` dengan streaming multipart reader tanpa buffering RAM, inspeksi *magic bytes* (`JPG`, `PNG`, `WebP`, `MP4`, `MOV`), pembatasan ukuran `20 MB / 500 MB`, dan proteksi hapus 3 titik `409 MEDIA_IN_USE`.
+- Paket `internal/accounts` (`ListActive`, `CreateMock` khusus `PUBLISHER_MODE=mock`, `SoftDisconnect` dengan `409 ACCOUNT_HAS_ACTIVE_SCHEDULES`) dan `internal/validator` untuk aturan X (`t.co`), Instagram (`Single`/`Carousel`/`Reels` + HTTPS + cover), serta TikTok.
+- Paket `internal/posts` (CRUD `Base Draft` + override target, *optimistic lock* `expected_updated_at` → `409 POST_CONFLICT`, 1-klik `Duplicate`, cursor pagination Board, range query Calendar 62 hari, dan guard status `publishing`/`posted`).
+- Antarmuka `/media` (progress & abort upload via `XHR`, probe `<video>`, modal daftar jadwal pemblokir), `/board` (Kanban 5 kolom + List view + `@dnd-kit` optimistic rollback + panel Akun Simulasi di `/settings`), dan `/composer` Split-View lengkap dengan `VideoCoverScrubber`, Custom Cover Reels, dan `LivePreview`.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
