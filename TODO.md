@@ -25,10 +25,10 @@
 - [x] **Task 4:** Auth, Initial Setup (`/setup`), 48h Single-Use Invites & Team RBAC Service — `2026-12-17` (`84e4d58`)
 - [x] **Task 5:** Security Middleware (Auth Cookie, `RequireOwner`, CSRF Origin, Login Rate Limiter) — `2026-12-17` (`2073a1c`)
 - [x] **Task 6:** HTTP API Handlers (`/healthz`, Setup, Auth, Preferences, Workspace, Team) & Server Entrypoint *(Checkpoint 1)* — `2026-12-17` (`49235b4`)
-- [ ] **Task 7:** Frontend Scaffold (`web/`), `DESIGN.md` Tokens Dark/Light & i18n (`id` Default + `en`)
-- [ ] **Task 8:** Frontend Auth Pages (`/setup`, `/login`, `/invite/:token`) & Session Router
-- [ ] **Task 9:** App Shell (`DESIGN.md` 248px Collapsible Sidebar + Topbar) & Working Settings Page
-- [ ] **Task 10:** End-to-End Slice 1 Verification & Single-Binary Smoke Test
+- [x] **Task 7:** Frontend Scaffold (`web/`), `DESIGN.md` Tokens Dark/Light & i18n (`id` Default + `en`) — `2026-12-17` (`4a3cd12`)
+- [x] **Task 8:** Frontend Auth Pages (`/setup`, `/login`, `/invite/:token`) & Session Router — `2026-12-17` (`a41aa28`)
+- [x] **Task 9:** App Shell (`DESIGN.md` 248px Collapsible Sidebar + Topbar) & Working Settings Page — `2026-12-17` (`b0f25d3`)
+- [x] **Task 10:** End-to-End Slice 1 Verification & Single-Binary Smoke Test — `2026-12-17` (`v0.1.0`)
 
 ---
 

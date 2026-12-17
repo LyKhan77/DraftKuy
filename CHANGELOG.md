@@ -11,6 +11,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
+### Added
+- Scaffold frontend React `19.3.1`, TypeScript, Vite `8.4.4`, dan Tailwind CSS `4.3.5` di `web/` dengan paket `motion`, `lucide-react`, `@tanstack/react-query`, dan `react-router-dom`.
+- Sistem token warna & tipografi `DESIGN.md` (`Dark Studio` `#101012` default + adaptasi `Light Warm Gallery` `#FAF9F6`, `Instrument Serif` + `Inter Tight` + `JetBrains Mono`, tombol CTA tunggal gradien `#FF4D8D → #FF7A33`).
+- Lokalisasi multi-bahasa `ID` (default) & `EN` dengan paritas 46 key statis serta penerjemah `error.code` API.
+- Alur halaman autentikasi (`/setup`, `/login`, `/invite/:token`) dan router terproteksi yang menghormati `prefers-reduced-motion` (`<MotionConfig reducedMotion="user">`).
+- `AppShell` dengan sidebar `248px` (dapat diciutkan ke `72px` dan *drawer* mobile `<820px`), topbar toggle bahasa & tema instan ke backend, serta halaman `/settings` fungsional (ubah nama/timezone workspace & manajemen undangan tim 48 jam / status member untuk `Owner`).
+- Verifikasi end-to-end single-binary `bin/draftkuy.exe` (`go:embed` SPA + `/healthz` + `/api/v1/setup/status` + `/setup` & aset JS `200 OK`).
+
 ## [0.0.2] - 2026-12-17
 
 ### Added
