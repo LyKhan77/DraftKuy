@@ -6,10 +6,10 @@ import { SetupPage } from "./pages/SetupPage";
 import { LoginPage } from "./pages/LoginPage";
 import { InviteAcceptPage } from "./pages/InviteAcceptPage";
 import { AppShell } from "./components/AppShell";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { MediaPage } from "./pages/MediaPage";
 import { BoardPage } from "./pages/BoardPage";
+import { CalendarPage } from "./pages/CalendarPage";
 import { ComposerPage } from "./pages/ComposerPage";
 import { useI18n } from "./i18n";
 
@@ -35,7 +35,7 @@ function ProtectedRoutes() {
       {session.data && (
         <Route element={<AppShell session={session.data} />}>
           <Route path="/board" element={<BoardPage />} />
-          <Route path="/calendar" element={<PlaceholderPage title={t("navCalendar")} />} />
+          <Route path="/calendar" element={<CalendarPage session={session.data} />} />
           <Route path="/composer" element={<ComposerPage />} />
           <Route path="/composer/:id" element={<ComposerPage />} />
           <Route path="/media" element={<MediaPage />} />

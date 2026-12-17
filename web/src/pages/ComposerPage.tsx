@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Copy, FolderOpen, Plus, RotateCcw, Trash2, UploadCloud, X } from "lucide-react";
+import { Calendar, Copy, ExternalLink, FolderOpen, Plus, RotateCcw, Send, Trash2, UploadCloud, X } from "lucide-react";
 import { ApiError, apiFetch, probeVideoMetadata, uploadMediaWithProgress } from "../lib/api";
 import { MediaAsset, Post, SocialAccount, useAccounts, useInvalidateSlice2, useMediaList, usePost } from "../hooks/useSlice2";
+import { publishNowPost, retryPost, schedulePost, toLocalDatetimeInputValue, unschedulePost } from "../hooks/useSlice3";
 import { PlatformIcon } from "../components/PlatformIcons";
 import { VideoCoverScrubber } from "../components/VideoCoverScrubber";
 import { LivePreview } from "../components/LivePreview";
@@ -57,6 +58,9 @@ export function ComposerPage() {
   const [mobilePane, setMobilePane] = useState<"editor" | "preview">("editor");
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [busyAction, setBusyAction] = useState(false);
+  const [scheduleInput, setScheduleInput] = useState(() => toLocalDatetimeInputValue());
+  const [validationIssues, setValidationIssues] = useState<Array<{ platform?: string; code: string; meta?: Record<string, unknown> }>>([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -92,6 +96,8 @@ export function ComposerPage() {
       };
     }
     setTargetMap(nextTargets);
+    setScheduleInput(toLocalDatetimeInputValue(p.scheduled_at));
+    setValidationIssues([]);
     setDirty(false);
     setConflict(false);
   };
@@ -179,8 +185,9 @@ export function ComposerPage() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<Post | null> => {
     setError("");
+    setValidationIssues([]);
     setNotice("");
     setConflict(false);
     setSaving(true);
@@ -207,29 +214,130 @@ export function ComposerPage() {
         setDirty(false);
         setNotice(t("composerSaved"));
         navigate(`/composer/${created.id}`, { replace: true });
-      } else {
-        const updated = await apiFetch<Post>(`/api/v1/posts/${id}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            expected_updated_at: postQuery.data?.updated_at,
-            title,
-            base_caption: baseCaption,
-            status: existingStatus === "idea" || existingStatus === "drafting" || existingStatus === "ready" ? draftStatus : undefined,
-            media_ids: baseMediaIDs,
-            targets: targetsPayload
-          })
-        });
-        invalidatePosts(updated.id);
-        setDirty(false);
-        setNotice(t("composerSaved"));
+        return created;
       }
+
+      const isRetryRecovery = existingStatus === "partial_failed" || existingStatus === "failed";
+      const retryableIds = new Set(
+        (postQuery.data?.targets ?? [])
+          .filter((tgt) => tgt.status === "failed" || tgt.status === "missed")
+          .map((tgt) => tgt.social_account_id)
+      );
+      const patchTargets = isRetryRecovery
+        ? targetsPayload.filter((tItem) => retryableIds.has(tItem.social_account_id))
+        : targetsPayload;
+
+      const updated = await apiFetch<Post>(`/api/v1/posts/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          expected_updated_at: postQuery.data?.updated_at,
+          title,
+          base_caption: baseCaption,
+          status: existingStatus === "idea" || existingStatus === "drafting" || existingStatus === "ready" ? draftStatus : undefined,
+          media_ids: isRetryRecovery ? undefined : baseMediaIDs,
+          targets: isRetryRecovery && patchTargets.length === 0 ? undefined : patchTargets,
+          patch_targets_only: isRetryRecovery
+        })
+      });
+      invalidatePosts(updated.id);
+      setDirty(false);
+      setNotice(t("composerSaved"));
+      return updated;
     } catch (err) {
       if (err instanceof ApiError && err.code === "POST_CONFLICT") {
         setConflict(true);
       }
+      if (err instanceof ApiError && Array.isArray(err.issues)) {
+        setValidationIssues(err.issues as Array<{ platform?: string; code: string; meta?: Record<string, unknown> }>);
+      }
       setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+      return null;
     } finally {
       setSaving(false);
+    }
+  };
+
+  const ensureSavedPost = async (): Promise<Post | null> => {
+    if (!isEdit || dirty || !postQuery.data) {
+      return handleSave();
+    }
+    return postQuery.data;
+  };
+
+  const handleScheduleAction = async () => {
+    if (!scheduleInput) return;
+    setBusyAction(true);
+    setError("");
+    setValidationIssues([]);
+    try {
+      const saved = await ensureSavedPost();
+      if (!saved) return;
+      const updated = await schedulePost(saved.id, new Date(scheduleInput).toISOString(), saved.updated_at);
+      invalidatePosts(updated.id);
+      setNotice(t("composerScheduledSuccess"));
+    } catch (err) {
+      if (err instanceof ApiError && Array.isArray(err.issues)) {
+        setValidationIssues(err.issues as Array<{ platform?: string; code: string; meta?: Record<string, unknown> }>);
+      }
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handlePublishNowAction = async () => {
+    setBusyAction(true);
+    setError("");
+    setValidationIssues([]);
+    try {
+      const saved = await ensureSavedPost();
+      if (!saved) return;
+      const updated = await publishNowPost(saved.id, saved.updated_at);
+      invalidatePosts(updated.id);
+      setNotice(t("composerQueuedNow"));
+    } catch (err) {
+      if (err instanceof ApiError && Array.isArray(err.issues)) {
+        setValidationIssues(err.issues as Array<{ platform?: string; code: string; meta?: Record<string, unknown> }>);
+      }
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleUnscheduleAction = async () => {
+    if (!id) return;
+    setBusyAction(true);
+    setError("");
+    try {
+      const updated = await unschedulePost(id);
+      invalidatePosts(updated.id);
+      setNotice(t("composerUnscheduled"));
+    } catch (err) {
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleRetryAction = async () => {
+    if (!id) return;
+    setBusyAction(true);
+    setError("");
+    setValidationIssues([]);
+    try {
+      const saved = await ensureSavedPost();
+      if (!saved) return;
+      const updated = await retryPost(saved.id);
+      invalidatePosts(updated.id);
+      setNotice(t("composerRetryQueued"));
+    } catch (err) {
+      if (err instanceof ApiError && Array.isArray(err.issues)) {
+        setValidationIssues(err.issues as Array<{ platform?: string; code: string; meta?: Record<string, unknown> }>);
+      }
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setBusyAction(false);
     }
   };
 
@@ -342,18 +450,90 @@ export function ComposerPage() {
         </div>
       )}
       {error && (
-        <div className="rounded-xl px-4 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2" style={{ background: "var(--color-tag-pink)", color: "var(--color-status-pink)" }}>
-          <span>{conflict ? t("composerReloadConflict") : error}</span>
-          {conflict && (
+        <div className="rounded-xl px-4 py-2.5 text-xs font-medium grid gap-2" style={{ background: "var(--color-tag-pink)", color: "var(--color-status-pink)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{conflict ? t("composerReloadConflict") : error}</span>
+            {conflict && (
+              <button
+                type="button"
+                onClick={() => void postQuery.refetch()}
+                className="h-7 px-3 rounded-full text-xs font-medium cursor-pointer"
+                style={{ background: "var(--color-surface)", color: "var(--color-ink)" }}
+              >
+                {t("composerReloadBtn")}
+              </button>
+            )}
+          </div>
+          {validationIssues.length > 0 && (
+            <ul className="m-0 pl-4 grid gap-0.5 text-[11px]">
+              {validationIssues.map((iss, idx) => (
+                <li key={`${iss.code}-${idx}`}>
+                  {iss.platform ? `[${iss.platform.toUpperCase()}] ` : ""}
+                  {translateError(iss.code, iss.code, iss.meta)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {!readOnly && (
+        <div className="rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3" style={{ background: "var(--color-surface)", border: "1px solid var(--color-hairline-soft)" }}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Calendar size={15} style={{ color: "var(--color-ink-muted)" }} />
+            <input
+              type="datetime-local"
+              value={scheduleInput}
+              onChange={(e) => setScheduleInput(e.target.value)}
+              className="rounded-xl px-3 py-1.5 text-xs font-mono-data outline-none"
+              style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)" }}
+            />
             <button
               type="button"
-              onClick={() => void postQuery.refetch()}
-              className="h-7 px-3 rounded-full text-xs font-medium cursor-pointer"
-              style={{ background: "var(--color-surface)", color: "var(--color-ink)" }}
+              disabled={busyAction || saving || !scheduleInput}
+              onClick={() => void handleScheduleAction()}
+              className="h-8 px-3.5 rounded-full text-xs font-medium cursor-pointer"
+              style={{ border: "1px solid var(--color-hairline)" }}
             >
-              {t("composerReloadBtn")}
+              {t("composerScheduleBtn")}
             </button>
-          )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {existingStatus === "scheduled" && (
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => void handleUnscheduleAction()}
+                className="h-8 px-3.5 rounded-full text-xs cursor-pointer"
+                style={{ border: "1px solid var(--color-hairline)" }}
+              >
+                {t("composerUnscheduleBtn")}
+              </button>
+            )}
+            {(existingStatus === "failed" || existingStatus === "partial_failed") && (
+              <button
+                type="button"
+                disabled={busyAction || saving}
+                onClick={() => void handleRetryAction()}
+                className="h-8 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                style={{ background: "var(--color-tag-amber)", color: "var(--color-status-amber)" }}
+              >
+                <RotateCcw size={12} />
+                <span>{t("composerRetryBtn")}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busyAction || saving}
+              onClick={() => void handlePublishNowAction()}
+              className="h-8 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ background: "var(--color-primary)", color: "var(--color-on-primary)" }}
+            >
+              <Send size={12} />
+              <span>{t("composerPublishNowBtn")}</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -811,6 +991,48 @@ export function ComposerPage() {
           />
         </div>
       </div>
+
+      {postQuery.data && (postQuery.data.targets.some((tgt) => tgt.status !== "pending") || (postQuery.data.publish_logs?.length ?? 0) > 0) && (
+        <div className="rounded-2xl p-5 grid gap-3" style={{ background: "var(--color-surface)", border: "1px solid var(--color-hairline)" }}>
+          <h2 className="text-sm font-medium m-0">{t("composerTargetsLogsTitle")}</h2>
+          <div className="grid md:grid-cols-2 gap-2.5">
+            {postQuery.data.targets.map((tgt) => (
+              <div key={tgt.id} className="rounded-xl px-3.5 py-2.5 text-xs grid gap-1" style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline-soft)" }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <PlatformIcon platform={tgt.platform} size={13} />
+                    <span>{tgt.account_username}</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono-data uppercase" style={{ background: "var(--color-surface-raised)" }}>
+                    {tgt.status}
+                  </span>
+                </div>
+                {tgt.remote_post_url && (
+                  <a href={tgt.remote_post_url} target="_blank" rel="noreferrer" className="text-[11px] font-mono-data inline-flex items-center gap-1 underline">
+                    <span>{tgt.remote_post_url}</span>
+                    <ExternalLink size={11} />
+                  </a>
+                )}
+                {tgt.last_error_code && (
+                  <div className="text-[11px] font-mono-data" style={{ color: "var(--color-status-pink)" }}>
+                    {tgt.last_error_code}: {tgt.last_error_message}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          {(postQuery.data.publish_logs?.length ?? 0) > 0 && (
+            <div className="grid gap-1.5">
+              {postQuery.data.publish_logs?.map((lg) => (
+                <div key={lg.id} className="rounded-xl px-3 py-2 text-[11px] font-mono-data flex flex-wrap items-center justify-between gap-2" style={{ border: "1px solid var(--color-hairline-soft)" }}>
+                  <span>#{lg.attempt_number} · {lg.outcome} {lg.error_code ? `(${lg.error_code})` : ""} — {lg.detail}</span>
+                  <span style={{ color: "var(--color-ink-muted)" }}>{new Date(lg.created_at).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {pickerOpenFor && (
         <div className="fixed inset-0 z-50 grid place-items-center p-4" style={{ background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)" }}>

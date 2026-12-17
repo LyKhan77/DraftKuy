@@ -5,6 +5,7 @@ import { SessionData, useAuthActions } from "../hooks/useAuth";
 import { useI18n } from "../i18n";
 import { useTheme } from "../theme/ThemeProvider";
 import { apiFetch } from "../lib/api";
+import { NotificationBell } from "./NotificationBell";
 
 export function AppShell({ session }: { session: SessionData }) {
   const { t, locale, setLocale } = useI18n();
@@ -134,6 +135,7 @@ export function AppShell({ session }: { session: SessionData }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <NotificationBell timeZone={session.workspace.timezone} />
             <button onClick={toggleLocale} className="h-8 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer" style={{ border: "1px solid var(--color-hairline)" }}>
               <Globe size={13} />
               <span>{locale.toUpperCase()}</span>

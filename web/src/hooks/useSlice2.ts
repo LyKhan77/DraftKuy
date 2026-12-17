@@ -75,6 +75,17 @@ export type PostStatus =
   | "partial_failed"
   | "failed";
 
+export interface PublishLog {
+  id: string;
+  post_target_id: string;
+  attempt_number: number;
+  outcome: "success" | "transient_error" | "permanent_error" | "missed" | "stale_recovered";
+  http_status?: number | null;
+  error_code?: string | null;
+  detail: string;
+  created_at: string;
+}
+
 export interface Post {
   id: string;
   workspace_id: string;
@@ -87,6 +98,7 @@ export interface Post {
   board_order: number;
   media: PostMediaItem[];
   targets: PostTarget[];
+  publish_logs?: PublishLog[];
   created_at: string;
   updated_at: string;
 }
@@ -139,6 +151,7 @@ export function useInvalidateSlice2() {
     invalidateAccounts: () => qc.invalidateQueries({ queryKey: ["accounts"] }),
     invalidatePosts: (id?: string) => {
       qc.invalidateQueries({ queryKey: ["posts-board"] });
+      qc.invalidateQueries({ queryKey: ["posts-calendar"] });
       if (id) qc.invalidateQueries({ queryKey: ["post", id] });
     }
   };

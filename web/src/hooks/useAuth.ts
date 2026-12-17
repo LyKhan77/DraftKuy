@@ -18,6 +18,9 @@ export interface Workspace {
   slug: string;
   timezone: string;
   default_locale: "id" | "en";
+  has_telegram?: boolean;
+  telegram_chat_id?: string | null;
+  has_discord?: boolean;
 }
 
 export interface SessionData {

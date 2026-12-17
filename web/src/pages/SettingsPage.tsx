@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, ApiError } from "../lib/api";
 import { SessionData, User, useAuthActions } from "../hooks/useAuth";
 import { useAccounts, useInvalidateSlice2 } from "../hooks/useSlice2";
+import { testWebhook, WebhookTestResult } from "../hooks/useSlice3";
 import { PlatformIcon } from "../components/PlatformIcons";
 import { useI18n } from "../i18n";
 
@@ -27,6 +28,11 @@ export function SettingsPage({ session }: { session: SessionData }) {
   const [mockPlatform, setMockPlatform] = useState<"x" | "instagram" | "tiktok">("x");
   const [mockUsername, setMockUsername] = useState("");
   const [mockDisplayName, setMockDisplayName] = useState("");
+  const [tgBotToken, setTgBotToken] = useState("");
+  const [tgChatID, setTgChatID] = useState(session.workspace.telegram_chat_id ?? "");
+  const [discordURL, setDiscordURL] = useState("");
+  const [webhookBusy, setWebhookBusy] = useState(false);
+  const [testResult, setTestResult] = useState<WebhookTestResult | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -113,6 +119,71 @@ export function SettingsPage({ session }: { session: SessionData }) {
   const revokeInvite = async (id: string) => {
     await apiFetch(`/api/v1/team/invites/${id}`, { method: "DELETE" });
     await qc.invalidateQueries({ queryKey: ["team"] });
+  };
+
+  const saveWebhooks = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNotice("");
+    setError("");
+    setTestResult(null);
+    setWebhookBusy(true);
+    try {
+      const payload: Record<string, unknown> = { telegram_chat_id: tgChatID };
+      if (tgBotToken.trim()) payload.telegram_bot_token = tgBotToken.trim();
+      if (discordURL.trim()) payload.discord_webhook_url = discordURL.trim();
+      await apiFetch("/api/v1/workspace", { method: "PATCH", body: JSON.stringify(payload) });
+      setTgBotToken("");
+      setDiscordURL("");
+      await invalidateAuth();
+      setNotice(t("settingsSaved"));
+    } catch (err) {
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setWebhookBusy(false);
+    }
+  };
+
+  const clearWebhookChannel = async (channel: "telegram" | "discord") => {
+    setError("");
+    setNotice("");
+    setTestResult(null);
+    setWebhookBusy(true);
+    try {
+      await apiFetch("/api/v1/workspace", {
+        method: "PATCH",
+        body: JSON.stringify(channel === "telegram" ? { clear_telegram: true } : { clear_discord: true })
+      });
+      if (channel === "telegram") {
+        setTgBotToken("");
+        setTgChatID("");
+      } else {
+        setDiscordURL("");
+      }
+      await invalidateAuth();
+      setNotice(t("settingsSaved"));
+    } catch (err) {
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setWebhookBusy(false);
+    }
+  };
+
+  const handleTestWebhooks = async () => {
+    setError("");
+    setTestResult(null);
+    setWebhookBusy(true);
+    try {
+      const res = await testWebhook({
+        telegram_bot_token: tgBotToken.trim() || undefined,
+        telegram_chat_id: tgChatID.trim() || undefined,
+        discord_webhook_url: discordURL.trim() || undefined
+      });
+      setTestResult(res);
+    } catch (err) {
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setWebhookBusy(false);
+    }
   };
 
   const healthBadge = (st: string) => {
@@ -239,6 +310,96 @@ export function SettingsPage({ session }: { session: SessionData }) {
           </div>
         )}
       </form>
+
+      {isOwner && (
+        <form onSubmit={saveWebhooks} className="rounded-2xl p-5 grid gap-4" style={{ background: "var(--color-surface)", border: "1px solid var(--color-hairline)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-medium m-0">{t("settingsWebhookSection")}</h2>
+              <p className="text-xs m-0 mt-1" style={{ color: "var(--color-ink-muted)" }}>{t("settingsWebhookSub")}</p>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-mono-data">
+              <span className="h-6 px-2.5 rounded-full inline-flex items-center" style={session.workspace.has_telegram ? { background: "var(--color-tag-green)", color: "var(--color-status-green)" } : { background: "var(--color-surface-alt)", color: "var(--color-ink-muted)" }}>
+                TG: {session.workspace.has_telegram ? t("settingsWebhookConfigured") : t("settingsWebhookUnset")}
+              </span>
+              <span className="h-6 px-2.5 rounded-full inline-flex items-center" style={session.workspace.has_discord ? { background: "var(--color-tag-green)", color: "var(--color-status-green)" } : { background: "var(--color-surface-alt)", color: "var(--color-ink-muted)" }}>
+                Discord: {session.workspace.has_discord ? t("settingsWebhookConfigured") : t("settingsWebhookUnset")}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <label className="grid gap-1.5 text-xs">
+              <span>{t("settingsTelegramToken")}</span>
+              <input
+                type="password"
+                value={tgBotToken}
+                onChange={(e) => setTgBotToken(e.target.value)}
+                placeholder={session.workspace.has_telegram ? "••••••••••••" : "123456:ABC..."}
+                className="rounded-xl px-3 py-2.5 text-sm font-mono-data outline-none"
+                style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)" }}
+              />
+            </label>
+            <label className="grid gap-1.5 text-xs">
+              <span>{t("settingsTelegramChatID")}</span>
+              <input
+                type="text"
+                value={tgChatID}
+                onChange={(e) => setTgChatID(e.target.value)}
+                placeholder="-1001234567890"
+                className="rounded-xl px-3 py-2.5 text-sm font-mono-data outline-none"
+                style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)" }}
+              />
+            </label>
+          </div>
+
+          <label className="grid gap-1.5 text-xs">
+            <span>{t("settingsDiscordURL")}</span>
+            <input
+              type="url"
+              value={discordURL}
+              onChange={(e) => setDiscordURL(e.target.value)}
+              placeholder={session.workspace.has_discord ? "https://discord.com/api/webhooks/••••" : "https://discord.com/api/webhooks/..."}
+              className="rounded-xl px-3 py-2.5 text-sm font-mono-data outline-none"
+              style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)" }}
+            />
+          </label>
+
+          {testResult && (
+            <div className="flex flex-wrap gap-2 text-xs">
+              {(testResult.telegram_ok || testResult.telegram_error) && (
+                <span className="px-3 py-1 rounded-full" style={testResult.telegram_ok ? { background: "var(--color-tag-green)", color: "var(--color-status-green)" } : { background: "var(--color-tag-pink)", color: "var(--color-status-pink)" }}>
+                  {testResult.telegram_ok ? t("settingsWebhookTgOk") : `Telegram: ${testResult.telegram_error}`}
+                </span>
+              )}
+              {(testResult.discord_ok || testResult.discord_error) && (
+                <span className="px-3 py-1 rounded-full" style={testResult.discord_ok ? { background: "var(--color-tag-green)", color: "var(--color-status-green)" } : { background: "var(--color-tag-pink)", color: "var(--color-status-pink)" }}>
+                  {testResult.discord_ok ? t("settingsWebhookDiscordOk") : `Discord: ${testResult.discord_error}`}
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="submit" disabled={webhookBusy} className="h-9 px-5 rounded-full text-xs font-medium cursor-pointer" style={{ background: "var(--color-primary)", color: "var(--color-on-primary)" }}>
+              {t("settingsWebhookSaveBtn")}
+            </button>
+            <button type="button" disabled={webhookBusy} onClick={() => void handleTestWebhooks()} className="h-9 px-4 rounded-full text-xs cursor-pointer" style={{ border: "1px solid var(--color-hairline)" }}>
+              {webhookBusy ? t("settingsWebhookTesting") : t("settingsWebhookTestBtn")}
+            </button>
+            {session.workspace.has_telegram && (
+              <button type="button" disabled={webhookBusy} onClick={() => void clearWebhookChannel("telegram")} className="h-9 px-3.5 rounded-full text-xs cursor-pointer" style={{ color: "var(--color-status-pink)", border: "1px solid var(--color-tag-pink)" }}>
+                {t("settingsWebhookClearTg")}
+              </button>
+            )}
+            {session.workspace.has_discord && (
+              <button type="button" disabled={webhookBusy} onClick={() => void clearWebhookChannel("discord")} className="h-9 px-3.5 rounded-full text-xs cursor-pointer" style={{ color: "var(--color-status-pink)", border: "1px solid var(--color-tag-pink)" }}>
+                {t("settingsWebhookClearDiscord")}
+              </button>
+            )}
+          </div>
+        </form>
+      )}
 
       {isOwner && (
         <div className="rounded-2xl p-5 grid gap-4" style={{ background: "var(--color-surface)", border: "1px solid var(--color-hairline)" }}>
