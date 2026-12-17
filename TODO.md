@@ -59,8 +59,8 @@
 ---
 
 ## Slice 4 — Live OAuth2 & X / Instagram / TikTok Adapters (`0.4.0`)
-- [-] **Task 29:** **[MANDATORY GATE]** Verifikasi Dokumentasi Resmi Live API Desember 2026 (X v2 Media, Meta IG Login/Graph, TikTok v2)
-- [ ] **Task 30:** Generic OAuth2 PKCE + Signed `HttpOnly` Cookie State (`/oauth/{platform}/start`, `/callback`, `/refresh`)
+- [x] **Task 29:** **[MANDATORY GATE]** Verifikasi Dokumentasi Resmi Live API Desember 2026 (X v2 Media, Meta IG Login/Graph, TikTok v2) — `2026-12-17` (`docs/superpowers/plans/2026-12-17-slice-4-oauth-live-adapters.md`)
+- [-] **Task 30:** Generic OAuth2 PKCE + Signed `HttpOnly` Cookie State (`/oauth/{platform}/start`, `/callback`, `/refresh`)
 - [ ] **Task 31:** Adapter Live X (`internal/publisher/x`) + suite `httptest.NewServer`
 - [ ] **Task 32:** Adapter Live Instagram (`internal/publisher/instagram`) + suite `httptest.NewServer`
 - [ ] **Task 33:** Adapter Live TikTok (`internal/publisher/tiktok`) + suite `httptest.NewServer`
