@@ -10,7 +10,7 @@ interface I18nCtx {
   locale: Locale;
   setLocale: (l: Locale) => void;
   t: (key: keyof Dict) => string;
-  translateError: (code?: string, fallback?: string) => string;
+  translateError: (code?: string, fallback?: string, meta?: Record<string, unknown>) => string;
 }
 
 const Ctx = createContext<I18nCtx | null>(null);
@@ -29,10 +29,18 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const t = (key: keyof Dict) => DICTS[locale][key] ?? key;
 
-  const translateError = (code?: string, fallback?: string) => {
+  const translateError = (code?: string, fallback?: string, meta?: Record<string, unknown>) => {
     if (code) {
       const k = `err_${code}` as keyof Dict;
-      if (DICTS[locale][k]) return DICTS[locale][k];
+      let msg = DICTS[locale][k];
+      if (msg) {
+        if (meta) {
+          for (const [mk, mv] of Object.entries(meta)) {
+            msg = msg.replace(`{${mk}}`, String(mv));
+          }
+        }
+        return msg;
+      }
     }
     return fallback || DICTS[locale].err_DEFAULT;
   };
