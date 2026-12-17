@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { RotateCw } from "lucide-react";
 import { apiFetch, ApiError } from "../lib/api";
 import { SessionData, User, useAuthActions } from "../hooks/useAuth";
 import { useAccounts, useInvalidateSlice2 } from "../hooks/useSlice2";
@@ -32,9 +33,23 @@ export function SettingsPage({ session }: { session: SessionData }) {
   const [tgChatID, setTgChatID] = useState(session.workspace.telegram_chat_id ?? "");
   const [discordURL, setDiscordURL] = useState("");
   const [webhookBusy, setWebhookBusy] = useState(false);
+  const [refreshingID, setRefreshingID] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<WebhookTestResult | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const conn = sp.get("oauth_connected");
+    const oauthErr = sp.get("oauth_error");
+    if (conn) {
+      setNotice(`${t("settingsOAuthConnected")} (${conn.toUpperCase()})`);
+      window.history.replaceState({}, "", "/settings");
+    } else if (oauthErr) {
+      setError(`${t("settingsOAuthError")}: ${oauthErr}`);
+      window.history.replaceState({}, "", "/settings");
+    }
+  }, []);
 
   const accountsQuery = useAccounts();
 
@@ -89,6 +104,21 @@ export function SettingsPage({ session }: { session: SessionData }) {
       await invalidateAccounts();
     } catch (err) {
       setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    }
+  };
+
+  const refreshAccountToken = async (id: string) => {
+    setError("");
+    setNotice("");
+    setRefreshingID(id);
+    try {
+      await apiFetch(`/api/v1/accounts/${id}/refresh`, { method: "POST" });
+      await invalidateAccounts();
+      setNotice(t("accountRefreshed"));
+    } catch (err) {
+      setError(err instanceof ApiError ? translateError(err.code, err.message, err.meta) : t("err_DEFAULT"));
+    } finally {
+      setRefreshingID(null);
     }
   };
 
@@ -243,6 +273,42 @@ export function SettingsPage({ session }: { session: SessionData }) {
           </form>
         )}
 
+        {isOwner && !isMockMode && (
+          <div className="grid gap-2">
+            <div className="text-xs font-medium">{t("settingsConnectPlatform")}</div>
+            <div className="flex flex-wrap gap-2">
+              {(["x", "instagram", "tiktok"] as const).map((plat) => {
+                const enabled = Boolean(session.oauth_providers?.[plat]);
+                const label = plat === "x" ? "X (Twitter)" : plat === "instagram" ? "Instagram" : "TikTok";
+                return enabled ? (
+                  <a
+                    key={plat}
+                    href={`/api/v1/oauth/${plat}/start`}
+                    className="h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-2 no-underline"
+                    style={{ background: "var(--color-surface-alt)", border: "1px solid var(--color-hairline)", color: "var(--color-ink)" }}
+                  >
+                    <PlatformIcon platform={plat} size={14} />
+                    <span>{label}</span>
+                  </a>
+                ) : (
+                  <span
+                    key={plat}
+                    title={t("settingsOAuthNotConfigured")}
+                    className="h-9 px-4 rounded-full text-xs inline-flex items-center gap-2 opacity-50"
+                    style={{ background: "var(--color-surface-alt)", border: "1px dashed var(--color-hairline)" }}
+                  >
+                    <PlatformIcon platform={plat} size={14} />
+                    <span>{label}</span>
+                  </span>
+                );
+              })}
+            </div>
+            {(!session.oauth_providers?.x || !session.oauth_providers?.instagram || !session.oauth_providers?.tiktok) && (
+              <p className="text-[11px] m-0" style={{ color: "var(--color-ink-muted)" }}>{t("settingsOAuthNotConfigured")}</p>
+            )}
+          </div>
+        )}
+
         <div className="grid gap-2">
           {accountsQuery.data?.items.map((acc) => {
             const badge = healthBadge(acc.health_status);
@@ -261,13 +327,31 @@ export function SettingsPage({ session }: { session: SessionData }) {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs font-mono-data" style={{ color: "var(--color-ink-muted)" }}>{acc.username}</div>
+                    <div className="text-xs font-mono-data" style={{ color: "var(--color-ink-muted)" }}>
+                      {acc.username}
+                      {acc.token_expires_at && ` · ${t("accountTokenExpires")} ${new Date(acc.token_expires_at).toLocaleDateString()}`}
+                    </div>
+                    {acc.last_error && (
+                      <div className="text-[11px] font-mono-data" style={{ color: "var(--color-status-pink)" }}>{acc.last_error}</div>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="h-6 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center" style={{ background: badge.bg, color: badge.color }}>
                     {badge.label}
                   </span>
+                  {isOwner && !acc.is_mock && (
+                    <button
+                      type="button"
+                      disabled={refreshingID === acc.id}
+                      onClick={() => void refreshAccountToken(acc.id)}
+                      className="h-7 px-3 rounded-full text-xs inline-flex items-center gap-1 cursor-pointer"
+                      style={{ border: "1px solid var(--color-hairline)" }}
+                    >
+                      <RotateCw size={11} className={refreshingID === acc.id ? "animate-spin" : ""} />
+                      <span>{refreshingID === acc.id ? t("accountRefreshing") : t("accountRefreshBtn")}</span>
+                    </button>
+                  )}
                   {isOwner && (
                     <button
                       type="button"

@@ -28,6 +28,11 @@ export interface SessionData {
   workspace: Workspace;
   publisher_mode?: string;
   storage_driver?: string;
+  oauth_providers?: {
+    x: boolean;
+    instagram: boolean;
+    tiktok: boolean;
+  };
 }
 
 export function useSetupStatus() {
