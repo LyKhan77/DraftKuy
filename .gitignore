@@ -1,0 +1,8 @@
+.env
+bin/
+*.exe
+web/node_modules/
+web/dist/*
+!web/dist/index.html
+data/
+.DS_Store

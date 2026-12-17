@@ -1,0 +1,60 @@
+:root {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --aura-pink: #ff4d8d;
+  --aura-orange: #ff7a33;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-frame: #000000;
+  --color-canvas: #101012;
+  --color-surface: #18181b;
+  --color-surface-alt: #141417;
+  --color-surface-raised: rgba(255, 255, 255, 0.06);
+  --color-surface-glass: rgba(20, 20, 23, 0.82);
+  --color-ink: #f5f3ee;
+  --color-ink-bright: #ffffff;
+  --color-ink-soft: #c7c4bc;
+  --color-ink-muted: #8e8e98;
+  --color-primary: #f5f3ee;
+  --color-on-primary: #101012;
+  --color-hairline: rgba(255, 255, 255, 0.12);
+  --color-hairline-soft: rgba(255, 255, 255, 0.08);
+  --color-hairline-strong: rgba(255, 255, 255, 0.2);
+  --color-status-green: #34d399;
+  --color-tag-green: rgba(52, 211, 153, 0.14);
+  --color-status-pink: #ff5c93;
+  --color-tag-pink: rgba(255, 92, 147, 0.16);
+  --color-status-amber: #f5b942;
+  --color-tag-amber: rgba(245, 185, 66, 0.14);
+  --aura-opacity: 0.18;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --color-frame: #eceae4;
+  --color-canvas: #faf9f6;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f3f1eb;
+  --color-surface-raised: rgba(20, 20, 22, 0.05);
+  --color-surface-glass: rgba(250, 249, 246, 0.88);
+  --color-ink: #141416;
+  --color-ink-bright: #0a0a0c;
+  --color-ink-soft: #3f3f46;
+  --color-ink-muted: #62626b;
+  --color-primary: #141416;
+  --color-on-primary: #faf9f6;
+  --color-hairline: rgba(20, 20, 22, 0.12);
+  --color-hairline-soft: rgba(20, 20, 22, 0.08);
+  --color-hairline-strong: rgba(20, 20, 22, 0.2);
+  --color-status-green: #0f8a5f;
+  --color-tag-green: rgba(15, 138, 95, 0.11);
+  --color-status-pink: #d62865;
+  --color-tag-pink: rgba(214, 40, 101, 0.11);
+  --color-status-amber: #a8640b;
+  --color-tag-amber: rgba(168, 100, 11, 0.11);
+  --aura-opacity: 0.09;
+}

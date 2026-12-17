@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-draftkuy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-draftkuy_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-draftkuy}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-draftkuy} -d ${POSTGRES_DB:-draftkuy}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  draftkuy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      PORT: "8080"
+      DATABASE_URL: postgres://${POSTGRES_USER:-draftkuy}:${POSTGRES_PASSWORD:-draftkuy_dev_pass}@postgres:5432/${POSTGRES_DB:-draftkuy}?sslmode=disable
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      DATA_DIR: /data
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
+      PUBLISHER_MODE: ${PUBLISHER_MODE:-mock}
+      X_CLIENT_ID: ${X_CLIENT_ID:-}
+      X_CLIENT_SECRET: ${X_CLIENT_SECRET:-}
+      INSTAGRAM_APP_ID: ${INSTAGRAM_APP_ID:-}
+      INSTAGRAM_APP_SECRET: ${INSTAGRAM_APP_SECRET:-}
+      TIKTOK_CLIENT_KEY: ${TIKTOK_CLIENT_KEY:-}
+      TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
+    volumes:
+      - draftkuy_data:/data
+
+volumes:
+  pgdata:
+  draftkuy_data:

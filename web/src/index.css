@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+* { box-sizing: border-box; }
+
+::selection {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--color-frame);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-create-aura {
+  background: linear-gradient(135deg, var(--aura-pink) 0%, var(--aura-orange) 100%);
+  color: #101012;
+}
