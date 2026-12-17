@@ -3,6 +3,7 @@ package httpapi
 import (
 	"io/fs"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/draftkuy/draftkuy/internal/accounts"
@@ -71,6 +72,7 @@ func NewServer(deps ServerDeps) http.Handler {
 	mux.Handle("PATCH /api/v1/me/preferences", authMW(http.HandlerFunc(h.UpdatePreferences)))
 	mux.Handle("GET /api/v1/workspace", authMW(http.HandlerFunc(h.GetWorkspace)))
 	mux.Handle("PATCH /api/v1/workspace", ownerOnly(h.UpdateWorkspace))
+	mux.Handle("GET /api/v1/workspace/export", ownerOnly(h.ExportWorkspace))
 
 	mux.Handle("GET /api/v1/team", ownerOnly(h.ListTeam))
 	mux.Handle("POST /api/v1/team/invites", ownerOnly(h.CreateInvite))
@@ -109,9 +111,17 @@ func NewServer(deps ServerDeps) http.Handler {
 		mux.Handle("POST /api/v1/workspace/test-webhook", ownerOnly(h.TestWebhook))
 	}
 
+	var spa http.Handler
 	if deps.SPAFS != nil {
-		mux.Handle("/", web.SPAHandler(deps.SPAFS))
+		spa = web.SPAHandler(deps.SPAFS)
 	}
+	root := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/healthz" || strings.HasPrefix(r.URL.Path, "/media/files/") || spa == nil {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		spa.ServeHTTP(w, r)
+	})
 
-	return SecurityHeaders(CSRFOriginCheck(cfg.AppURL)(mux))
+	return SecurityHeaders(CSRFOriginCheck(cfg.AppURL)(APIJSONErrorWrapper(root)))
 }

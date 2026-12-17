@@ -183,6 +183,8 @@
   "accountRefreshing": "Menyegarkan...",
   "accountRefreshed": "Token akses berhasil diperbarui.",
   "accountTokenExpires": "Token berlaku s/d",
+  "settingsExportBtn": "Ekspor Backup JSON",
+  "settingsExportHint": "Unduh backup portabel berisi draf, jadwal, log publikasi, dan metadata akun tanpa rahasia/token.",
   "err_OAUTH_NOT_CONFIGURED": "Kredensial OAuth platform belum dikonfigurasi pada server.",
   "err_OAUTH_STATE_INVALID": "State OAuth tidak valid atau kedaluwarsa. Ulangi koneksi.",
   "err_OAUTH_EXCHANGE_FAILED": "Gagal menukar kode otorisasi dengan token platform.",

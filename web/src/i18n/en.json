@@ -183,6 +183,8 @@
   "accountRefreshing": "Refreshing...",
   "accountRefreshed": "Access token refreshed successfully.",
   "accountTokenExpires": "Token expires",
+  "settingsExportBtn": "Export JSON Backup",
+  "settingsExportHint": "Download a portable backup of posts, schedules, publish logs, and metadata without secret tokens.",
   "err_OAUTH_NOT_CONFIGURED": "Platform OAuth credentials are not configured on the server.",
   "err_OAUTH_STATE_INVALID": "Invalid or expired OAuth state. Please try connecting again.",
   "err_OAUTH_EXCHANGE_FAILED": "Failed to exchange authorization code for platform token.",

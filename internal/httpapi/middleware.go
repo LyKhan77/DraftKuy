@@ -25,10 +25,55 @@ func UserFromContext(ctx context.Context) (*auth.SessionUser, bool) {
 }
 
 func SecurityHeaders(next http.Handler) http.Handler {
+	const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		w.Header().Set("Content-Security-Policy", csp)
+		next.ServeHTTP(w, r)
+	})
+}
+
+type apiErrorResponseWriter struct {
+	http.ResponseWriter
+	intercepted bool
+}
+
+func (w *apiErrorResponseWriter) WriteHeader(code int) {
+	if code == http.StatusMethodNotAllowed {
+		w.intercepted = true
+		w.ResponseWriter.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.ResponseWriter.WriteHeader(http.StatusMethodNotAllowed)
+		_, _ = w.ResponseWriter.Write([]byte(`{"error":{"code":"METHOD_NOT_ALLOWED","message":"Method not allowed"}}`))
+		return
+	}
+	ct := strings.ToLower(w.ResponseWriter.Header().Get("Content-Type"))
+	if code == http.StatusNotFound && (ct == "" || strings.HasPrefix(ct, "text/plain")) {
+		w.intercepted = true
+		w.ResponseWriter.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.ResponseWriter.WriteHeader(http.StatusNotFound)
+		_, _ = w.ResponseWriter.Write([]byte(`{"error":{"code":"NOT_FOUND","message":"API endpoint not found"}}`))
+		return
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *apiErrorResponseWriter) Write(b []byte) (int, error) {
+	if w.intercepted {
+		return len(b), nil
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+// APIJSONErrorWrapper ensures Go ServeMux 404 and 405 responses on /api/* emit JSON.
+func APIJSONErrorWrapper(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			next.ServeHTTP(&apiErrorResponseWriter{ResponseWriter: w}, r)
+			return
+		}
 		next.ServeHTTP(w, r)
 	})
 }

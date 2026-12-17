@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RotateCw } from "lucide-react";
+import { Download, RotateCw } from "lucide-react";
 import { apiFetch, ApiError } from "../lib/api";
 import { SessionData, User, useAuthActions } from "../hooks/useAuth";
 import { useAccounts, useInvalidateSlice2 } from "../hooks/useSlice2";
@@ -387,10 +387,22 @@ export function SettingsPage({ session }: { session: SessionData }) {
           </label>
         </div>
         {isOwner && (
-          <div>
-            <button type="submit" className="h-9 px-5 rounded-full text-xs font-medium cursor-pointer" style={{ background: "var(--color-primary)", color: "var(--color-on-primary)" }}>
-              {t("settingsSave")}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2" style={{ borderTop: "1px solid var(--color-hairline-soft)" }}>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="submit" className="h-9 px-5 rounded-full text-xs font-medium cursor-pointer" style={{ background: "var(--color-primary)", color: "var(--color-on-primary)" }}>
+                {t("settingsSave")}
+              </button>
+              <a
+                href="/api/v1/workspace/export"
+                download
+                className="h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5 no-underline"
+                style={{ border: "1px solid var(--color-hairline)", color: "var(--color-ink)" }}
+              >
+                <Download size={13} />
+                <span>{t("settingsExportBtn")}</span>
+              </a>
+            </div>
+            <span className="text-[11px]" style={{ color: "var(--color-ink-muted)" }}>{t("settingsExportHint")}</span>
           </div>
         )}
       </form>
