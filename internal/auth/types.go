@@ -23,13 +23,16 @@ func NewError(status int, code, msg string, meta map[string]any) *AppError {
 }
 
 type Workspace struct {
-	ID            string    `json:"id"`
-	Name          string    `json:"name"`
-	Slug          string    `json:"slug"`
-	Timezone      string    `json:"timezone"`
-	DefaultLocale string    `json:"default_locale"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	Slug           string    `json:"slug"`
+	Timezone       string    `json:"timezone"`
+	DefaultLocale  string    `json:"default_locale"`
+	HasTelegram    bool      `json:"has_telegram"`
+	TelegramChatID *string   `json:"telegram_chat_id,omitempty"`
+	HasDiscord     bool      `json:"has_discord"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
 type User struct {
@@ -79,9 +82,14 @@ type PreferencesInput struct {
 }
 
 type WorkspaceInput struct {
-	Name          *string `json:"name"`
-	Timezone      *string `json:"timezone"`
-	DefaultLocale *string `json:"default_locale"`
+	Name              *string `json:"name"`
+	Timezone          *string `json:"timezone"`
+	DefaultLocale     *string `json:"default_locale"`
+	TelegramBotToken  *string `json:"telegram_bot_token"`
+	TelegramChatID    *string `json:"telegram_chat_id"`
+	ClearTelegram     bool    `json:"clear_telegram"`
+	DiscordWebhookURL *string `json:"discord_webhook_url"`
+	ClearDiscord      bool    `json:"clear_discord"`
 }
 
 type CreateInviteInput struct {

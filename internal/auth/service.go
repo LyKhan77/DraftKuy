@@ -17,11 +17,16 @@ import (
 var slugNonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
 
 type Service struct {
-	pool *pgxpool.Pool
+	pool   *pgxpool.Pool
+	encKey []byte
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool}
+}
+
+func (s *Service) SetEncryptionKey(key []byte) {
+	s.encKey = append([]byte(nil), key...)
 }
 
 func (s *Service) NeedsSetup(ctx context.Context) (bool, error) {
@@ -168,14 +173,18 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*SessionUser, strin
 	var ws Workspace
 	err := s.pool.QueryRow(ctx,
 		`SELECT u.id, u.workspace_id, u.email, u.name, u.password_hash, u.role, u.locale, u.theme, u.is_active, u.created_at,
-		        w.id, w.name, w.slug, w.timezone, w.default_locale, w.created_at, w.updated_at
+		        w.id, w.name, w.slug, w.timezone, w.default_locale,
+		        w.telegram_bot_token_enc IS NOT NULL, w.telegram_chat_id, w.discord_webhook_url_enc IS NOT NULL,
+		        w.created_at, w.updated_at
 		 FROM users u
 		 JOIN workspaces w ON w.id = u.workspace_id
 		 WHERE u.email = $1`,
 		email,
 	).Scan(
 		&user.ID, &user.WorkspaceID, &user.Email, &user.Name, &passwordHash, &user.Role, &user.Locale, &user.Theme, &user.IsActive, &user.CreatedAt,
-		&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale, &ws.CreatedAt, &ws.UpdatedAt,
+		&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale,
+		&ws.HasTelegram, &ws.TelegramChatID, &ws.HasDiscord,
+		&ws.CreatedAt, &ws.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -213,7 +222,9 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (*SessionUs
 	var su SessionUser
 	err := s.pool.QueryRow(ctx,
 		`SELECT u.id, u.workspace_id, u.email, u.name, u.role, u.locale, u.theme, u.is_active, u.created_at,
-		        w.id, w.name, w.slug, w.timezone, w.default_locale, w.created_at, w.updated_at
+		        w.id, w.name, w.slug, w.timezone, w.default_locale,
+		        w.telegram_bot_token_enc IS NOT NULL, w.telegram_chat_id, w.discord_webhook_url_enc IS NOT NULL,
+		        w.created_at, w.updated_at
 		 FROM sessions s
 		 JOIN users u ON u.id = s.user_id
 		 JOIN workspaces w ON w.id = u.workspace_id
@@ -221,7 +232,9 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (*SessionUs
 		HashToken(rawToken),
 	).Scan(
 		&su.User.ID, &su.User.WorkspaceID, &su.User.Email, &su.User.Name, &su.User.Role, &su.User.Locale, &su.User.Theme, &su.User.IsActive, &su.User.CreatedAt,
-		&su.Workspace.ID, &su.Workspace.Name, &su.Workspace.Slug, &su.Workspace.Timezone, &su.Workspace.DefaultLocale, &su.Workspace.CreatedAt, &su.Workspace.UpdatedAt,
+		&su.Workspace.ID, &su.Workspace.Name, &su.Workspace.Slug, &su.Workspace.Timezone, &su.Workspace.DefaultLocale,
+		&su.Workspace.HasTelegram, &su.Workspace.TelegramChatID, &su.Workspace.HasDiscord,
+		&su.Workspace.CreatedAt, &su.Workspace.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -266,9 +279,16 @@ func (s *Service) UpdatePreferences(ctx context.Context, userID string, in Prefe
 func (s *Service) GetWorkspace(ctx context.Context, workspaceID string) (*Workspace, error) {
 	var ws Workspace
 	err := s.pool.QueryRow(ctx,
-		`SELECT id, name, slug, timezone, default_locale, created_at, updated_at FROM workspaces WHERE id = $1`,
+		`SELECT id, name, slug, timezone, default_locale,
+		        telegram_bot_token_enc IS NOT NULL, telegram_chat_id, discord_webhook_url_enc IS NOT NULL,
+		        created_at, updated_at
+		 FROM workspaces WHERE id = $1`,
 		workspaceID,
-	).Scan(&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale, &ws.CreatedAt, &ws.UpdatedAt)
+	).Scan(
+		&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale,
+		&ws.HasTelegram, &ws.TelegramChatID, &ws.HasDiscord,
+		&ws.CreatedAt, &ws.UpdatedAt,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -287,17 +307,56 @@ func (s *Service) UpdateWorkspace(ctx context.Context, workspaceID string, in Wo
 	if in.DefaultLocale != nil && *in.DefaultLocale != "id" && *in.DefaultLocale != "en" {
 		return nil, NewError(http.StatusUnprocessableEntity, "VALIDATION_INVALID_LOCALE", "Locale must be id or en", nil)
 	}
+
+	var tgTokenEnc []byte
+	if in.TelegramBotToken != nil && strings.TrimSpace(*in.TelegramBotToken) != "" {
+		if len(s.encKey) != 32 {
+			return nil, NewError(http.StatusInternalServerError, "INTERNAL_ERROR", "Encryption key unavailable", nil)
+		}
+		ct, err := Encrypt(s.encKey, []byte(strings.TrimSpace(*in.TelegramBotToken)))
+		if err != nil {
+			return nil, err
+		}
+		tgTokenEnc = ct
+	}
+	var discordEnc []byte
+	if in.DiscordWebhookURL != nil && strings.TrimSpace(*in.DiscordWebhookURL) != "" {
+		rawURL := strings.TrimSpace(*in.DiscordWebhookURL)
+		if !strings.HasPrefix(strings.ToLower(rawURL), "https://") {
+			return nil, NewError(http.StatusUnprocessableEntity, "VALIDATION_INVALID_OPTION", "Discord webhook URL must use HTTPS", nil)
+		}
+		if len(s.encKey) != 32 {
+			return nil, NewError(http.StatusInternalServerError, "INTERNAL_ERROR", "Encryption key unavailable", nil)
+		}
+		ct, err := Encrypt(s.encKey, []byte(rawURL))
+		if err != nil {
+			return nil, err
+		}
+		discordEnc = ct
+	}
+
 	var ws Workspace
 	err := s.pool.QueryRow(ctx,
 		`UPDATE workspaces
 		 SET name = COALESCE($2, name),
 		     timezone = COALESCE($3, timezone),
 		     default_locale = COALESCE($4, default_locale),
+		     telegram_bot_token_enc = CASE WHEN $5 THEN NULL WHEN $6::bytea IS NOT NULL THEN $6 ELSE telegram_bot_token_enc END,
+		     telegram_chat_id = CASE WHEN $5 THEN NULL WHEN $7::text IS NOT NULL THEN NULLIF(BTRIM($7), '') ELSE telegram_chat_id END,
+		     discord_webhook_url_enc = CASE WHEN $8 THEN NULL WHEN $9::bytea IS NOT NULL THEN $9 ELSE discord_webhook_url_enc END,
 		     updated_at = NOW()
 		 WHERE id = $1
-		 RETURNING id, name, slug, timezone, default_locale, created_at, updated_at`,
+		 RETURNING id, name, slug, timezone, default_locale,
+		           telegram_bot_token_enc IS NOT NULL, telegram_chat_id, discord_webhook_url_enc IS NOT NULL,
+		           created_at, updated_at`,
 		workspaceID, in.Name, in.Timezone, in.DefaultLocale,
-	).Scan(&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale, &ws.CreatedAt, &ws.UpdatedAt)
+		in.ClearTelegram, tgTokenEnc, in.TelegramChatID,
+		in.ClearDiscord, discordEnc,
+	).Scan(
+		&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale,
+		&ws.HasTelegram, &ws.TelegramChatID, &ws.HasDiscord,
+		&ws.CreatedAt, &ws.UpdatedAt,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -388,9 +447,16 @@ func (s *Service) AcceptInvite(ctx context.Context, rawToken string, in AcceptIn
 
 	var ws Workspace
 	err = tx.QueryRow(ctx,
-		`SELECT id, name, slug, timezone, default_locale, created_at, updated_at FROM workspaces WHERE id = $1`,
+		`SELECT id, name, slug, timezone, default_locale,
+		        telegram_bot_token_enc IS NOT NULL, telegram_chat_id, discord_webhook_url_enc IS NOT NULL,
+		        created_at, updated_at
+		 FROM workspaces WHERE id = $1`,
 		workspaceID,
-	).Scan(&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale, &ws.CreatedAt, &ws.UpdatedAt)
+	).Scan(
+		&ws.ID, &ws.Name, &ws.Slug, &ws.Timezone, &ws.DefaultLocale,
+		&ws.HasTelegram, &ws.TelegramChatID, &ws.HasDiscord,
+		&ws.CreatedAt, &ws.UpdatedAt,
+	)
 	if err != nil {
 		return nil, "", err
 	}

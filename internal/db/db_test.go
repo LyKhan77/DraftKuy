@@ -26,6 +26,7 @@ func TestMigrateAndOpenPool(t *testing.T) {
 	for _, tbl := range []string{
 		"workspaces", "users", "sessions", "invitations",
 		"social_accounts", "media_assets", "posts", "post_media", "post_targets",
+		"publish_logs", "notifications",
 	} {
 		var exists bool
 		err := pool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, tbl).Scan(&exists)

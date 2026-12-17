@@ -111,4 +111,22 @@ func TestSetupLoginInviteAndPreferencesLifecycle(t *testing.T) {
 	if _, err := svc.Authenticate(ctx, memberToken); err == nil {
 		t.Fatalf("expected unauthenticated after logout")
 	}
+
+	// Encrypted Telegram & Discord webhook configuration + masking
+	svc.SetEncryptionKey([]byte("0123456789abcdef0123456789abcdef"))
+	tgTok := "123456:ABC-bot-token"
+	tgChat := "-100999888"
+	discURL := "https://discord.com/api/webhooks/123/secret"
+	wsUpdated, err := svc.UpdateWorkspace(ctx, ownerSess.Workspace.ID, WorkspaceInput{
+		TelegramBotToken:  &tgTok,
+		TelegramChatID:    &tgChat,
+		DiscordWebhookURL: &discURL,
+	})
+	if err != nil || !wsUpdated.HasTelegram || !wsUpdated.HasDiscord || wsUpdated.TelegramChatID == nil || *wsUpdated.TelegramChatID != tgChat {
+		t.Fatalf("UpdateWorkspace webhook failed: %+v err=%v", wsUpdated, err)
+	}
+	wsCleared, err := svc.UpdateWorkspace(ctx, ownerSess.Workspace.ID, WorkspaceInput{ClearTelegram: true, ClearDiscord: true})
+	if err != nil || wsCleared.HasTelegram || wsCleared.HasDiscord || wsCleared.TelegramChatID != nil {
+		t.Fatalf("expected cleared webhooks: %+v err=%v", wsCleared, err)
+	}
 }
