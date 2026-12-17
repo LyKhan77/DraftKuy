@@ -11,6 +11,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
+### Added
+- Verifikasi kontrak resmi API Desember 2026 (`docs/superpowers/plans/2026-12-17-slice-4-oauth-live-adapters.md`).
+- Paket `internal/oauth` (`GeneratePKCE` S256, `SealState` / `OpenState` AES-256-GCM cookie state), konfigurasi opsional OAuth (`X_CLIENT_*`, `INSTAGRAM_APP_*`, `TIKTOK_CLIENT_*`), dan persistensi token terenkripsi (`UpsertOAuthAccount`, `GetWithTokens`, `UpdateTokens`, `SetHealth`) di `internal/accounts`.
+- Adapter live `internal/publisher/x` (X OAuth2 PKCE + Media Upload v2 `initialize`/`append`/`finalize`/status + `POST /2/tweets`), `internal/publisher/instagram` (IG Login Graph `v27.0` long-lived token exchange/refresh + Single/Reels/Carousel), dan `internal/publisher/tiktok` (TikTok Content Posting API v2 `inbox_draft` + `direct_post` + `creator_info`), masing-masing terverifikasi `httptest.NewServer`.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

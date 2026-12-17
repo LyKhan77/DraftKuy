@@ -61,10 +61,10 @@
 ## Slice 4 — Live OAuth2 & X / Instagram / TikTok Adapters (`0.4.0`)
 - [x] **Task 29:** **[MANDATORY GATE]** Verifikasi Dokumentasi Resmi Live API Desember 2026 (X v2 Media, Meta IG Login/Graph, TikTok v2) — `2026-12-17` (`docs/superpowers/plans/2026-12-17-slice-4-oauth-live-adapters.md`)
 - [-] **Task 30:** Generic OAuth2 PKCE + Signed `HttpOnly` Cookie State (`/oauth/{platform}/start`, `/callback`, `/refresh`)
-- [ ] **Task 31:** Adapter Live X (`internal/publisher/x`) + suite `httptest.NewServer`
-- [ ] **Task 32:** Adapter Live Instagram (`internal/publisher/instagram`) + suite `httptest.NewServer`
-- [ ] **Task 33:** Adapter Live TikTok (`internal/publisher/tiktok`) + suite `httptest.NewServer`
-- [ ] **Task 34:** Job Pemeliharaan Token 6 Jam (H-7 `expiring_soon` / `reconnect_required` + 24h deduplicated alerts)
+- [x] **Task 31:** Adapter Live X (`internal/publisher/x`) + suite `httptest.NewServer` — `2026-12-17` (`fab0eab`)
+- [x] **Task 32:** Adapter Live Instagram (`internal/publisher/instagram`) + suite `httptest.NewServer` — `2026-12-17` (`da014d2`)
+- [x] **Task 33:** Adapter Live TikTok (`internal/publisher/tiktok`) + suite `httptest.NewServer` — `2026-12-17` (`31cb6b1`)
+- [-] **Task 34:** Job Pemeliharaan Token 6 Jam (H-7 `expiring_soon` / `reconnect_required` + 24h deduplicated alerts)
 - [ ] **Task 35:** Frontend Settings Tab Akun Sosmed (Live OAuth Connect, Refresh, Status Kesehatan, Soft-Disconnect)
 
 ---
