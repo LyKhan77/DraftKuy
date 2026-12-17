@@ -11,6 +11,7 @@ import (
 	"github.com/draftkuy/draftkuy/internal/media"
 	"github.com/draftkuy/draftkuy/internal/notifier"
 	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/publisher"
 	"github.com/draftkuy/draftkuy/internal/scheduler"
 	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/draftkuy/draftkuy/web"
@@ -18,34 +19,39 @@ import (
 )
 
 type ServerDeps struct {
-	Config     config.Config
-	Pool       *pgxpool.Pool
-	AuthSvc    *auth.Service
-	LocalStore *storage.LocalProvider
-	MediaSvc   *media.Service
-	AcctSvc    *accounts.Service
-	PostSvc    *posts.Service
-	NotifSvc   *notifier.Service
-	Worker     *scheduler.Worker
-	SPAFS      fs.FS
+	Config          config.Config
+	Pool            *pgxpool.Pool
+	AuthSvc         *auth.Service
+	LocalStore      *storage.LocalProvider
+	MediaSvc        *media.Service
+	AcctSvc         *accounts.Service
+	PostSvc         *posts.Service
+	NotifSvc        *notifier.Service
+	Worker          *scheduler.Worker
+	Adapters        map[string]publisher.PublisherAdapter
+	OAuthConfigured map[string]bool
+	SPAFS           fs.FS
 }
 
 func NewServer(deps ServerDeps) http.Handler {
 	cfg := deps.Config
 	h := &Handler{
-		svc:           deps.AuthSvc,
-		pool:          deps.Pool,
-		appURL:        cfg.AppURL,
-		cookieSecure:  cfg.CookieSecure,
-		publisherMode: cfg.PublisherMode,
-		storageDriver: cfg.StorageDriver,
-		limiter:       NewLoginRateLimiter(10, 15*time.Minute),
-		localStore:    deps.LocalStore,
-		mediaSvc:      deps.MediaSvc,
-		acctSvc:       deps.AcctSvc,
-		postSvc:       deps.PostSvc,
-		notifSvc:      deps.NotifSvc,
-		worker:        deps.Worker,
+		svc:             deps.AuthSvc,
+		pool:            deps.Pool,
+		appURL:          cfg.AppURL,
+		cookieSecure:    cfg.CookieSecure,
+		publisherMode:   cfg.PublisherMode,
+		storageDriver:   cfg.StorageDriver,
+		limiter:         NewLoginRateLimiter(10, 15*time.Minute),
+		localStore:      deps.LocalStore,
+		mediaSvc:        deps.MediaSvc,
+		acctSvc:         deps.AcctSvc,
+		postSvc:         deps.PostSvc,
+		notifSvc:        deps.NotifSvc,
+		worker:          deps.Worker,
+		encKey:          cfg.EncryptionKey,
+		adapters:        deps.Adapters,
+		oauthConfigured: deps.OAuthConfigured,
 	}
 
 	mux := http.NewServeMux()
@@ -80,7 +86,10 @@ func NewServer(deps ServerDeps) http.Handler {
 	if deps.AcctSvc != nil {
 		mux.Handle("GET /api/v1/accounts", authMW(http.HandlerFunc(h.ListAccounts)))
 		mux.Handle("POST /api/v1/accounts/mock", ownerOnly(h.CreateMockAccount))
+		mux.Handle("POST /api/v1/accounts/{id}/refresh", ownerOnly(h.RefreshAccountToken))
 		mux.Handle("DELETE /api/v1/accounts/{id}", ownerOnly(h.DisconnectAccount))
+		mux.Handle("GET /api/v1/oauth/{platform}/start", ownerOnly(h.OAuthStart))
+		mux.Handle("GET /api/v1/oauth/{platform}/callback", ownerOnly(h.OAuthCallback))
 	}
 	if deps.PostSvc != nil {
 		mux.Handle("GET /api/v1/posts", authMW(http.HandlerFunc(h.ListPosts)))

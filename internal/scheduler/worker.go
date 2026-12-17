@@ -83,14 +83,19 @@ func (w *Worker) Start(ctx context.Context) {
 	if err := w.RecoverStaleLocks(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		log.Printf("scheduler initial stale lock sweep error: %v", err)
 	}
+	if err := w.CheckTokenHealth(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		log.Printf("scheduler initial token health error: %v", err)
+	}
 	if err := w.RunOnce(ctx); err != nil && !errors.Is(err, context.Canceled) {
 		log.Printf("scheduler initial run error: %v", err)
 	}
 
 	pollTicker := time.NewTicker(pollInterval)
 	staleTicker := time.NewTicker(staleSweepInterval)
+	healthTicker := time.NewTicker(tokenHealthInterval)
 	defer pollTicker.Stop()
 	defer staleTicker.Stop()
+	defer healthTicker.Stop()
 
 	for {
 		select {
@@ -108,6 +113,10 @@ func (w *Worker) Start(ctx context.Context) {
 		case <-staleTicker.C:
 			if err := w.RecoverStaleLocks(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				log.Printf("scheduler stale lock sweep error: %v", err)
+			}
+		case <-healthTicker.C:
+			if err := w.CheckTokenHealth(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				log.Printf("scheduler token health sweep error: %v", err)
 			}
 		}
 	}

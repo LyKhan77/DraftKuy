@@ -18,7 +18,10 @@ import (
 	"github.com/draftkuy/draftkuy/internal/notifier"
 	"github.com/draftkuy/draftkuy/internal/posts"
 	"github.com/draftkuy/draftkuy/internal/publisher"
+	igpub "github.com/draftkuy/draftkuy/internal/publisher/instagram"
 	"github.com/draftkuy/draftkuy/internal/publisher/mock"
+	tiktokpub "github.com/draftkuy/draftkuy/internal/publisher/tiktok"
+	xpub "github.com/draftkuy/draftkuy/internal/publisher/x"
 	"github.com/draftkuy/draftkuy/internal/scheduler"
 	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/draftkuy/draftkuy/web"
@@ -75,14 +78,43 @@ func main() {
 	authSvc.SetEncryptionKey(cfg.EncryptionKey)
 	mediaSvc := media.NewService(pool, store)
 	acctSvc := accounts.NewService(pool)
+	acctSvc.SetEncryptionKey(cfg.EncryptionKey)
 	postSvc := posts.NewService(pool, mediaSvc)
 	postSvc.SetPublisherMode(cfg.PublisherMode)
 	notifSvc := notifier.NewService(pool, cfg.EncryptionKey, cfg.AppURL)
 
-	adapters := map[string]publisher.PublisherAdapter{
-		"x":         mock.New("x"),
-		"instagram": mock.New("instagram"),
-		"tiktok":    mock.New("tiktok"),
+	oauthConfigured := map[string]bool{"x": false, "instagram": false, "tiktok": false}
+	var adapters map[string]publisher.PublisherAdapter
+	if cfg.PublisherMode == "live" {
+		adapters = make(map[string]publisher.PublisherAdapter)
+		if cfg.XClientID != "" {
+			adapters["x"] = xpub.New(xpub.Config{
+				ClientID:     cfg.XClientID,
+				ClientSecret: cfg.XClientSecret,
+				Store:        store,
+			})
+			oauthConfigured["x"] = true
+		}
+		if cfg.InstagramAppID != "" {
+			adapters["instagram"] = igpub.New(igpub.Config{
+				AppID:     cfg.InstagramAppID,
+				AppSecret: cfg.InstagramAppSecret,
+			})
+			oauthConfigured["instagram"] = true
+		}
+		if cfg.TikTokClientKey != "" {
+			adapters["tiktok"] = tiktokpub.New(tiktokpub.Config{
+				ClientKey:    cfg.TikTokClientKey,
+				ClientSecret: cfg.TikTokClientSecret,
+			})
+			oauthConfigured["tiktok"] = true
+		}
+	} else {
+		adapters = map[string]publisher.PublisherAdapter{
+			"x":         mock.New("x"),
+			"instagram": mock.New("instagram"),
+			"tiktok":    mock.New("tiktok"),
+		}
 	}
 	worker := scheduler.NewWorker(pool, store, mediaSvc, notifSvc, cfg.EncryptionKey, adapters)
 	go worker.Start(ctx)
@@ -90,16 +122,18 @@ func main() {
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: httpapi.NewServer(httpapi.ServerDeps{
-			Config:     cfg,
-			Pool:       pool,
-			AuthSvc:    authSvc,
-			LocalStore: localStore,
-			MediaSvc:   mediaSvc,
-			AcctSvc:    acctSvc,
-			PostSvc:    postSvc,
-			NotifSvc:   notifSvc,
-			Worker:     worker,
-			SPAFS:      spaFS,
+			Config:          cfg,
+			Pool:            pool,
+			AuthSvc:         authSvc,
+			LocalStore:      localStore,
+			MediaSvc:        mediaSvc,
+			AcctSvc:         acctSvc,
+			PostSvc:         postSvc,
+			NotifSvc:        notifSvc,
+			Worker:          worker,
+			Adapters:        adapters,
+			OAuthConfigured: oauthConfigured,
+			SPAFS:           spaFS,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

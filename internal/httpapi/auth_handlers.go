@@ -11,25 +11,29 @@ import (
 	"github.com/draftkuy/draftkuy/internal/media"
 	"github.com/draftkuy/draftkuy/internal/notifier"
 	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/publisher"
 	"github.com/draftkuy/draftkuy/internal/scheduler"
 	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Handler struct {
-	svc           *auth.Service
-	pool          *pgxpool.Pool
-	appURL        string
-	cookieSecure  bool
-	publisherMode string
-	storageDriver string
-	limiter       *LoginRateLimiter
-	localStore    *storage.LocalProvider
-	mediaSvc      *media.Service
-	acctSvc       *accounts.Service
-	postSvc       *posts.Service
-	notifSvc      *notifier.Service
-	worker        *scheduler.Worker
+	svc             *auth.Service
+	pool            *pgxpool.Pool
+	appURL          string
+	cookieSecure    bool
+	publisherMode   string
+	storageDriver   string
+	limiter         *LoginRateLimiter
+	localStore      *storage.LocalProvider
+	mediaSvc        *media.Service
+	acctSvc         *accounts.Service
+	postSvc         *posts.Service
+	notifSvc        *notifier.Service
+	worker          *scheduler.Worker
+	encKey          []byte
+	adapters        map[string]publisher.PublisherAdapter
+	oauthConfigured map[string]bool
 }
 
 func (h *Handler) setSessionCookie(w http.ResponseWriter, rawToken string) {
@@ -131,11 +135,16 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	su, _ := UserFromContext(r.Context())
+	providers := map[string]bool{"x": false, "instagram": false, "tiktok": false}
+	for k, v := range h.oauthConfigured {
+		providers[k] = v
+	}
 	WriteJSON(w, http.StatusOK, map[string]any{
-		"user":           su.User,
-		"workspace":      su.Workspace,
-		"publisher_mode": h.publisherMode,
-		"storage_driver": h.storageDriver,
+		"user":            su.User,
+		"workspace":       su.Workspace,
+		"publisher_mode":  h.publisherMode,
+		"storage_driver":  h.storageDriver,
+		"oauth_providers": providers,
 	})
 }
 
