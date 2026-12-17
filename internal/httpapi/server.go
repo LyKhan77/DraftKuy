@@ -5,25 +5,45 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/draftkuy/draftkuy/internal/accounts"
 	"github.com/draftkuy/draftkuy/internal/auth"
 	"github.com/draftkuy/draftkuy/internal/config"
+	"github.com/draftkuy/draftkuy/internal/media"
+	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/draftkuy/draftkuy/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func NewServer(cfg config.Config, pool *pgxpool.Pool, svc *auth.Service, spaFS fs.FS) http.Handler {
+type ServerDeps struct {
+	Config     config.Config
+	Pool       *pgxpool.Pool
+	AuthSvc    *auth.Service
+	LocalStore *storage.LocalProvider
+	MediaSvc   *media.Service
+	AcctSvc    *accounts.Service
+	PostSvc    *posts.Service
+	SPAFS      fs.FS
+}
+
+func NewServer(deps ServerDeps) http.Handler {
+	cfg := deps.Config
 	h := &Handler{
-		svc:           svc,
-		pool:          pool,
+		svc:           deps.AuthSvc,
+		pool:          deps.Pool,
 		appURL:        cfg.AppURL,
 		cookieSecure:  cfg.CookieSecure,
 		publisherMode: cfg.PublisherMode,
 		storageDriver: cfg.StorageDriver,
 		limiter:       NewLoginRateLimiter(10, 15*time.Minute),
+		localStore:    deps.LocalStore,
+		mediaSvc:      deps.MediaSvc,
+		acctSvc:       deps.AcctSvc,
+		postSvc:       deps.PostSvc,
 	}
 
 	mux := http.NewServeMux()
-	authMW := AuthMiddleware(svc)
+	authMW := AuthMiddleware(deps.AuthSvc)
 	ownerOnly := func(fn http.HandlerFunc) http.Handler {
 		return authMW(RequireOwner(fn))
 	}
@@ -45,8 +65,28 @@ func NewServer(cfg config.Config, pool *pgxpool.Pool, svc *auth.Service, spaFS f
 	mux.Handle("DELETE /api/v1/team/invites/{id}", ownerOnly(h.RevokeInvite))
 	mux.Handle("PATCH /api/v1/team/members/{id}", ownerOnly(h.UpdateMember))
 
-	if spaFS != nil {
-		mux.Handle("/", web.SPAHandler(spaFS))
+	if deps.MediaSvc != nil {
+		mux.Handle("GET /api/v1/media", authMW(http.HandlerFunc(h.ListMedia)))
+		mux.Handle("POST /api/v1/media/upload", authMW(http.HandlerFunc(h.UploadMedia)))
+		mux.Handle("DELETE /api/v1/media/{id}", authMW(http.HandlerFunc(h.DeleteMedia)))
+		mux.HandleFunc("GET /media/files/{path...}", h.ServeLocalMedia)
+	}
+	if deps.AcctSvc != nil {
+		mux.Handle("GET /api/v1/accounts", authMW(http.HandlerFunc(h.ListAccounts)))
+		mux.Handle("POST /api/v1/accounts/mock", ownerOnly(h.CreateMockAccount))
+		mux.Handle("DELETE /api/v1/accounts/{id}", ownerOnly(h.DisconnectAccount))
+	}
+	if deps.PostSvc != nil {
+		mux.Handle("GET /api/v1/posts", authMW(http.HandlerFunc(h.ListPosts)))
+		mux.Handle("POST /api/v1/posts", authMW(http.HandlerFunc(h.CreatePost)))
+		mux.Handle("GET /api/v1/posts/{id}", authMW(http.HandlerFunc(h.GetPost)))
+		mux.Handle("PATCH /api/v1/posts/{id}", authMW(http.HandlerFunc(h.UpdatePost)))
+		mux.Handle("DELETE /api/v1/posts/{id}", authMW(http.HandlerFunc(h.DeletePost)))
+		mux.Handle("POST /api/v1/posts/{id}/duplicate", authMW(http.HandlerFunc(h.DuplicatePost)))
+	}
+
+	if deps.SPAFS != nil {
+		mux.Handle("/", web.SPAHandler(deps.SPAFS))
 	}
 
 	return SecurityHeaders(CSRFOriginCheck(cfg.AppURL)(mux))

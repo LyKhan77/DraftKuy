@@ -40,7 +40,11 @@ func TestHTTPSetupAuthAndRBACFlow(t *testing.T) {
 		StorageDriver: "local",
 		PublisherMode: "mock",
 	}
-	h := NewServer(cfg, pool, auth.NewService(pool), nil)
+	h := NewServer(ServerDeps{
+		Config:  cfg,
+		Pool:    pool,
+		AuthSvc: auth.NewService(pool),
+	})
 
 	// 0. Healthz returns ok: true, db: ok
 	hzRec := httptest.NewRecorder()

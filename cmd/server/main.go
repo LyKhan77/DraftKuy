@@ -9,10 +9,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/draftkuy/draftkuy/internal/accounts"
 	"github.com/draftkuy/draftkuy/internal/auth"
 	"github.com/draftkuy/draftkuy/internal/config"
 	"github.com/draftkuy/draftkuy/internal/db"
 	"github.com/draftkuy/draftkuy/internal/httpapi"
+	"github.com/draftkuy/draftkuy/internal/media"
+	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/draftkuy/draftkuy/web"
 )
 
@@ -34,20 +38,57 @@ func main() {
 	}
 	defer pool.Close()
 
+	var store storage.StorageProvider
+	var localStore *storage.LocalProvider
+	if cfg.StorageDriver == "s3" {
+		s3Store, err := storage.NewS3(ctx, storage.S3Config{
+			Endpoint:      cfg.S3Endpoint,
+			Bucket:        cfg.S3Bucket,
+			Region:        cfg.S3Region,
+			AccessKey:     cfg.S3AccessKey,
+			SecretKey:     cfg.S3SecretKey,
+			PublicBaseURL: cfg.S3PublicBaseURL,
+		})
+		if err != nil {
+			log.Fatalf("s3 storage init error: %v", err)
+		}
+		store = s3Store
+	} else {
+		ls, err := storage.NewLocal(cfg.DataDir, cfg.AppURL, cfg.EncryptionKey)
+		if err != nil {
+			log.Fatalf("local storage init error: %v", err)
+		}
+		localStore = ls
+		store = ls
+	}
+
 	spaFS, err := web.DistFS()
 	if err != nil {
 		log.Fatalf("embedded web dist error: %v", err)
 	}
 
-	svc := auth.NewService(pool)
+	authSvc := auth.NewService(pool)
+	mediaSvc := media.NewService(pool, store)
+	acctSvc := accounts.NewService(pool)
+	postSvc := posts.NewService(pool, mediaSvc)
+
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewServer(cfg, pool, svc, spaFS),
+		Addr: ":" + cfg.Port,
+		Handler: httpapi.NewServer(httpapi.ServerDeps{
+			Config:     cfg,
+			Pool:       pool,
+			AuthSvc:    authSvc,
+			LocalStore: localStore,
+			MediaSvc:   mediaSvc,
+			AcctSvc:    acctSvc,
+			PostSvc:    postSvc,
+			SPAFS:      spaFS,
+		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	go func() {
-		log.Printf("DraftKuy listening on %s (APP_URL=%s)", srv.Addr, cfg.AppURL)
+		log.Printf("DraftKuy listening on %s (APP_URL=%s, STORAGE=%s, MODE=%s)", srv.Addr, cfg.AppURL, cfg.StorageDriver, cfg.PublisherMode)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("server error: %v", err)
 		}

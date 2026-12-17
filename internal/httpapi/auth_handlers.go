@@ -6,7 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/draftkuy/draftkuy/internal/accounts"
 	"github.com/draftkuy/draftkuy/internal/auth"
+	"github.com/draftkuy/draftkuy/internal/media"
+	"github.com/draftkuy/draftkuy/internal/posts"
+	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -18,6 +22,10 @@ type Handler struct {
 	publisherMode string
 	storageDriver string
 	limiter       *LoginRateLimiter
+	localStore    *storage.LocalProvider
+	mediaSvc      *media.Service
+	acctSvc       *accounts.Service
+	postSvc       *posts.Service
 }
 
 func (h *Handler) setSessionCookie(w http.ResponseWriter, rawToken string) {
