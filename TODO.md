@@ -19,12 +19,12 @@
 ---
 
 ## Slice 1 — Foundation, Auth, RBAC & `DESIGN.md` App Shell (`0.1.0`)
-- [ ] **Task 1:** Project Bootstrap, Git Init, Docker Compose (PostgreSQL 18) & Fail-Fast Config
-- [ ] **Task 2:** PostgreSQL 18 Pool & Embedded `goose` SQL Migrations (`00001_slice1_auth_workspace.sql`)
-- [ ] **Task 3:** Crypto Primitives (`argon2id`, `AES-256-GCM`, Random Opaque Tokens)
-- [ ] **Task 4:** Auth, Initial Setup (`/setup`), 48h Single-Use Invites & Team RBAC Service
-- [ ] **Task 5:** Security Middleware (Auth Cookie, `RequireOwner`, CSRF Origin, Login Rate Limiter)
-- [ ] **Task 6:** HTTP API Handlers (`/healthz`, Setup, Auth, Preferences, Workspace, Team) & Server Entrypoint *(Checkpoint 1)*
+- [x] **Task 1:** Project Bootstrap, Git Init, Docker Compose (PostgreSQL 18) & Fail-Fast Config — `2026-12-17` (`ae14d38`)
+- [x] **Task 2:** PostgreSQL 18 Pool & Embedded `goose` SQL Migrations (`00001_slice1_auth_workspace.sql`) — `2026-12-17` (`f5c4a72`)
+- [x] **Task 3:** Crypto Primitives (`argon2id`, `AES-256-GCM`, Random Opaque Tokens) — `2026-12-17` (`130f80b`)
+- [x] **Task 4:** Auth, Initial Setup (`/setup`), 48h Single-Use Invites & Team RBAC Service — `2026-12-17` (`84e4d58`)
+- [x] **Task 5:** Security Middleware (Auth Cookie, `RequireOwner`, CSRF Origin, Login Rate Limiter) — `2026-12-17` (`2073a1c`)
+- [x] **Task 6:** HTTP API Handlers (`/healthz`, Setup, Auth, Preferences, Workspace, Team) & Server Entrypoint *(Checkpoint 1)* — `2026-12-17` (`49235b4`)
 - [ ] **Task 7:** Frontend Scaffold (`web/`), `DESIGN.md` Tokens Dark/Light & i18n (`id` Default + `en`)
 - [ ] **Task 8:** Frontend Auth Pages (`/setup`, `/login`, `/invite/:token`) & Session Router
 - [ ] **Task 9:** App Shell (`DESIGN.md` 248px Collapsible Sidebar + Topbar) & Working Settings Page
