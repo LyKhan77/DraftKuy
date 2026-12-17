@@ -53,3 +53,25 @@ func TestLoadFailsFastOnMissingDatabaseURL(t *testing.T) {
 		t.Fatalf("expected ErrMissingDatabaseURL, got %v", err)
 	}
 }
+
+func TestLoadS3ConfigValidation(t *testing.T) {
+	setValidEnv(t)
+	t.Setenv("STORAGE_DRIVER", "s3")
+	t.Setenv("S3_BUCKET", "")
+	if _, err := Load(); !errors.Is(err, ErrInvalidS3Config) {
+		t.Fatalf("expected ErrInvalidS3Config, got %v", err)
+	}
+
+	t.Setenv("S3_BUCKET", "draftkuy-media")
+	t.Setenv("S3_ACCESS_KEY", "key")
+	t.Setenv("S3_SECRET_KEY", "secret")
+	t.Setenv("S3_ENDPOINT", "https://r2.example.com")
+	t.Setenv("S3_PUBLIC_BASE_URL", "https://cdn.example.com/")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+	if cfg.S3Region != "auto" || cfg.S3PublicBaseURL != "https://cdn.example.com" {
+		t.Fatalf("unexpected s3 config: %+v", cfg)
+	}
+}

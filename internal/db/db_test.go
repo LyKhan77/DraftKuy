@@ -23,7 +23,10 @@ func TestMigrateAndOpenPool(t *testing.T) {
 	}
 	defer pool.Close()
 
-	for _, tbl := range []string{"workspaces", "users", "sessions", "invitations"} {
+	for _, tbl := range []string{
+		"workspaces", "users", "sessions", "invitations",
+		"social_accounts", "media_assets", "posts", "post_media", "post_targets",
+	} {
 		var exists bool
 		err := pool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, tbl).Scan(&exists)
 		if err != nil || !exists {
