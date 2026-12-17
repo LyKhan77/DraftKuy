@@ -18,6 +18,30 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-hairline) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--color-hairline);
+  border-radius: 9999px;
+}
+
 .font-serif-display {
   font-family: var(--font-serif);
   font-weight: 400;
@@ -32,4 +56,13 @@ html, body, #root {
 .btn-create-aura {
   background: linear-gradient(135deg, var(--aura-pink) 0%, var(--aura-orange) 100%);
   color: #101012;
+  transition: filter 160ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.btn-create-aura:hover {
+  filter: brightness(1.06);
+}
+
+.btn-create-aura:active {
+  transform: scale(0.98);
 }

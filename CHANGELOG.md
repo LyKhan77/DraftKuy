@@ -11,6 +11,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
+### Fixed
+- **Audit UI/UX (`impeccable`) & Perbaikan Interaksi:**
+  - Menaikkan `z-index` header `AppShell` (`z-30`) dan memperbaiki positioning responsif `NotificationBell` (`fixed` dengan margin simetris di mobile `<640px`, `right-0` terangkat dengan `AnimatePresence` + `cubic-bezier(0.22, 1, 0.36, 1)`) agar popover notifikasi tidak pernah tertumpuk konten halaman atau keluar viewport.
+  - Menyusun ulang tata letak collapsible sidebar saat kondisi terlipat (`76px`) sehingga ikon brand, tombol collapse/expand, navigasi, avatar pengguna, dan tombol logout tersusun vertikal tanpa saling bertumpuk, dilengkapi mobile backdrop scrim.
+  - Memperbaiki *drag-and-drop* kartu Kanban di `/board` dengan `<DragOverlay>`, `pointerWithin` + `closestCorners` collision detection, `draggable={false}` pada thumbnail gambar/video agar native image-drag tidak membajak pointer, serta mendukung tarik kartu `scheduled` kembali ke `idea`/`drafting`/`ready` lewat `unschedulePost`.
+  - Mengganti lebar paksa `min-w-[1120px]` pada `/board` dengan grid responsif berbasis CSS `@container` (`1 → 2 → 3 → 5` kolom) agar split kolom Kanban muat penuh tanpa scrollbar horizontal saat sidebar terbuka maupun terlipat.
+  - Memperhalus transisi lebar sidebar, `layoutId` pil aktif, animasi popover/modal (`AnimatePresence`), ring `:focus-visible`, dan scrollbar tipis bertema Dark/Light di `index.css`.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added
