@@ -11,6 +11,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+### Added
+- **Slice 4 Selesai (Live OAuth2 PKCE & Adapter Resmi X, Instagram, TikTok):**
+- Endpoint OAuth2 PKCE + cookie state terenkripsi `draftkuy_oauth_state`: `GET /api/v1/oauth/{platform}/start`, `GET /api/v1/oauth/{platform}/callback`, dan `POST /api/v1/accounts/{id}/refresh`, serta `oauth_providers` pada `/api/v1/me`.
+- Job pemeliharaan token periodik 6 jam (`internal/scheduler/token_health.go`) untuk auto-refresh menjelang kedaluwarsa (H-24j), transisi H-7 `expiring_soon` / `reconnect_required`, serta notifikasi terdeduplikasi 24 jam (`NotifyDeduplicated`).
+- Wiring mode `PUBLISHER_MODE=live|mock` pada `cmd/server/main.go`.
+- Antarmuka **Hubungkan Akun Live** (`X`, `Instagram`, `TikTok`), tampilan masa berlaku token, detail error koneksi, callback query feedback, dan tombol **Segarkan Token** di `/settings`.
+- Paritas i18n ID/EN (`217/217` key), `tsc --noEmit` + Vite build sukses, embed binary bersih, dan `36/36` test Go lulus di 19 paket.
+
 ## [0.3.1] - 2026-12-17
 
 ### Added
