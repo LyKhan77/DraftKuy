@@ -37,6 +37,17 @@ type PostTarget struct {
 	UpdatedAt        time.Time       `json:"updated_at"`
 }
 
+type PublishLog struct {
+	ID            string    `json:"id"`
+	PostTargetID  string    `json:"post_target_id"`
+	AttemptNumber int       `json:"attempt_number"`
+	Outcome       string    `json:"outcome"`
+	HTTPStatus    *int      `json:"http_status,omitempty"`
+	ErrorCode     *string   `json:"error_code,omitempty"`
+	Detail        string    `json:"detail"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
 type Post struct {
 	ID          string          `json:"id"`
 	WorkspaceID string          `json:"workspace_id"`
@@ -49,6 +60,7 @@ type Post struct {
 	BoardOrder  int             `json:"board_order"`
 	Media       []PostMediaItem `json:"media"`
 	Targets     []PostTarget    `json:"targets"`
+	PublishLogs []PublishLog    `json:"publish_logs,omitempty"`
 	CreatedAt   time.Time       `json:"created_at"`
 	UpdatedAt   time.Time       `json:"updated_at"`
 }

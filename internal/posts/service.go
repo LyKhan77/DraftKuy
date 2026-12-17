@@ -19,12 +19,19 @@ import (
 const maxCalendarRange = 62 * 24 * time.Hour
 
 type Service struct {
-	pool     *pgxpool.Pool
-	mediaSvc *media.Service
+	pool          *pgxpool.Pool
+	mediaSvc      *media.Service
+	publisherMode string
 }
 
 func NewService(pool *pgxpool.Pool, mediaSvc *media.Service) *Service {
-	return &Service{pool: pool, mediaSvc: mediaSvc}
+	return &Service{pool: pool, mediaSvc: mediaSvc, publisherMode: "mock"}
+}
+
+func (s *Service) SetPublisherMode(mode string) {
+	if strings.TrimSpace(mode) != "" {
+		s.publisherMode = strings.ToLower(strings.TrimSpace(mode))
+	}
 }
 
 func isDraftStatus(st string) bool {
@@ -210,6 +217,9 @@ func (s *Service) GetByID(ctx context.Context, workspaceID, postID string) (*Pos
 	}
 	items := []Post{p}
 	if err := s.hydratePosts(ctx, workspaceID, items); err != nil {
+		return nil, err
+	}
+	if err := s.hydratePublishLogs(ctx, &items[0]); err != nil {
 		return nil, err
 	}
 	return &items[0], nil
