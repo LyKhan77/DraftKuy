@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DraftKuy — Studio Preview (DESIGN.md)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-serif: "Instrument Serif", Georgia, serif;
+      --font-sans: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-xxl: 24px;
+      --radius-full: 9999px;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --aura-pink: #ff4d8d;
+      --aura-orange: #ff7a33;
+    }
+
+    /* ============================================================
+       DESIGN.md — DARK STUDIO DEFAULT
+       ============================================================ */
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --color-frame: #000000;
+      --color-canvas: #101012;
+      --color-surface: #18181b;
+      --color-surface-alt: #141417;
+      --color-surface-raised: rgba(255, 255, 255, 0.06);
+      --color-surface-glass: rgba(20, 20, 23, 0.82);
+      --color-ink: #f5f3ee;
+      --color-ink-bright: #ffffff;
+      --color-ink-soft: #c7c4bc;
+      --color-ink-muted: #8e8e98;
+      --color-primary: #f5f3ee;
+      --color-on-primary: #101012;
+      --color-hairline: rgba(255, 255, 255, 0.12);
+      --color-hairline-soft: rgba(255, 255, 255, 0.08);
+      --color-hairline-strong: rgba(255, 255, 255, 0.2);
+      --color-status-green: #34d399;
+      --color-tag-green: rgba(52, 211, 153, 0.14);
+      --color-status-pink: #ff5c93;
+      --color-tag-pink: rgba(255, 92, 147, 0.16);
+      --color-status-amber: #f5b942;
+      --color-tag-amber: rgba(245, 185, 66, 0.14);
+      --aura-opacity: 0.18;
+    }
+
+    /* ============================================================
+       DESIGN.md ADAPTATION — WARM GALLERY LIGHT MODE
+       ============================================================ */
+    [data-theme="light"] {
+      color-scheme: light;
+      --color-frame: #eceae4;
+      --color-canvas: #faf9f6;
+      --color-surface: #ffffff;
+      --color-surface-alt: #f3f1eb;
+      --color-surface-raised: rgba(20, 20, 22, 0.05);
+      --color-surface-glass: rgba(250, 249, 246, 0.88);
+      --color-ink: #141416;
+      --color-ink-bright: #0a0a0c;
+      --color-ink-soft: #3f3f46;
+      --color-ink-muted: #62626b;
+      --color-primary: #141416;
+      --color-on-primary: #faf9f6;
+      --color-hairline: rgba(20, 20, 22, 0.12);
+      --color-hairline-soft: rgba(20, 20, 22, 0.08);
+      --color-hairline-strong: rgba(20, 20, 22, 0.2);
+      --color-status-green: #0f8a5f;
+      --color-tag-green: rgba(15, 138, 95, 0.11);
+      --color-status-pink: #d62865;
+      --color-tag-pink: rgba(214, 40, 101, 0.11);
+      --color-status-amber: #a8640b;
+      --color-tag-amber: rgba(168, 100, 11, 0.11);
+      --aura-opacity: 0.09;
+    }
+
+    * { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--color-frame);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      caret-color: var(--color-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Outer Frame Shell matching DESIGN.md app-frame + rounded sidebar + canvas */
+    .app-frame {
+      display: flex;
+      gap: 12px;
+      height: 100vh;
+      padding: 12px;
+      background: var(--color-frame);
+      overflow: hidden;
+    }
+
+    .app-sidebar {
+      width: 248px;
+      flex-shrink: 0;
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline-soft);
+      border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      transition: width 220ms var(--ease-out), transform 220ms var(--ease-out);
+      position: relative;
+      z-index: 30;
+    }
+
+    .app-sidebar.collapsed { width: 72px; padding: 16px 10px; }
+    .app-sidebar.collapsed .brand-text,
+    .app-sidebar.collapsed .nav-label,
+    .app-sidebar.collapsed .sidebar-footer-meta,
+    .app-sidebar.collapsed .create-label { display: none; }
+    .app-sidebar.collapsed .btn-create { padding: 0; width: 48px; height: 44px; justify-content: center; margin-inline: auto; }
+    .app-sidebar.collapsed .nav-item { justify-content: center; padding: 0; width: 48px; margin-inline: auto; }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 16px;
+      gap: 8px;
+    }
+
+    .brand-lockup { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline-strong);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      flex-shrink: 0;
+      background: var(--color-surface);
+    }
+
+    .brand-text { display: flex; flex-direction: column; min-width: 0; }
+    .brand-name { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; color: var(--color-ink-bright); }
+    .brand-sub { font-size: 11px; color: var(--color-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline-soft);
+      background: transparent;
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--color-ink-muted);
+      transition: background 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover { background: var(--color-surface-raised); color: var(--color-ink); border-color: var(--color-hairline); }
+
+    /* Exclusive Chromatic Create Pill from DESIGN.md */
+    .btn-create {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: linear-gradient(135deg, var(--aura-pink) 0%, var(--aura-orange) 100%);
+      color: #101012;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 16px;
+      transition: transform 140ms var(--ease-out), filter 140ms var(--ease-out);
+    }
+
+    .btn-create:hover { filter: brightness(1.06); }
+    .btn-create:active { transform: scale(0.98); }
+
+    .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav-item {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-full);
+      border: 1px solid transparent;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--color-ink-muted);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+
+    .nav-item:hover { color: var(--color-ink); background: var(--color-surface-raised); }
+    .nav-item.active { background: var(--color-primary); color: var(--color-on-primary); }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--color-hairline-soft);
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface);
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer-meta { min-width: 0; flex: 1; }
+    .sidebar-user { font-size: 13px; font-weight: 500; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-role { font-size: 11px; color: var(--color-ink-muted); }
+
+    /* Main Workspace Canvas */
+    .app-main {
+      flex: 1;
+      min-width: 0;
+      background: var(--color-canvas);
+      border: 1px solid var(--color-hairline-soft);
+      border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-aura {
+      position: absolute;
+      top: -140px;
+      right: -80px;
+      width: 520px;
+      height: 320px;
+      background: radial-gradient(circle at 60% 40%, rgba(255, 77, 141, 0.75), rgba(255, 122, 51, 0.55) 45%, transparent 72%);
+      filter: blur(64px);
+      opacity: var(--aura-opacity);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .topbar {
+      height: 64px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--color-hairline-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .mobile-menu-btn { display: none; }
+
+    .workspace-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline-soft);
+      background: var(--color-surface-raised);
+      font-size: 12px;
+      color: var(--color-ink-soft);
+      white-space: nowrap;
+    }
+
+    .pill-ghost {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline);
+      background: transparent;
+      color: var(--color-ink);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 150ms var(--ease-out), transform 120ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .pill-ghost:hover { background: var(--color-surface-raised); }
+    .pill-ghost:active { transform: scale(0.98); }
+    .pill-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .pill-danger { color: var(--color-status-pink); border-color: var(--color-tag-pink); }
+    .pill-danger:hover:not(:disabled) { background: var(--color-tag-pink); border-color: var(--color-status-pink); }
+
+    .pill-primary {
+      height: 38px;
+      padding: 0 18px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: opacity 150ms var(--ease-out), transform 120ms var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .pill-primary:hover { opacity: 0.9; }
+    .pill-primary:active { transform: scale(0.98); }
+    .pill-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .notif-wrap { position: relative; }
+
+    .notif-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: var(--radius-full);
+      background: var(--color-status-pink);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      display: grid;
+      place-items: center;
+    }
+
+    .popover-glass {
+      position: absolute;
+      top: 44px;
+      right: 0;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      background: var(--color-surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-xl);
+      padding: 14px;
+      z-index: 50;
+      display: none;
+    }
+
+    .popover-glass.open { display: block; animation: fadeSlide 160ms var(--ease-out); }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .view-scroll { flex: 1; overflow-y: auto; padding: 24px; position: relative; z-index: 1; }
+    .view-panel { display: none; animation: fadeSlide 180ms var(--ease-out); }
+    .view-panel.active { display: block; }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    /* Display Serif strictly >= 28px, weight 400 (never bold) per DESIGN.md */
+    .page-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 42px;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0;
+      color: var(--color-ink);
+    }
+
+    .page-subtitle { margin: 6px 0 0; font-size: 14px; color: var(--color-ink-muted); max-width: 68ch; }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .filter-chip {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline-soft);
+      background: transparent;
+      color: var(--color-ink-muted);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 140ms var(--ease-out);
+    }
+
+    .filter-chip:hover { color: var(--color-ink); border-color: var(--color-hairline); }
+    .filter-chip.active { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface-alt);
+      gap: 2px;
+    }
+
+    .segmented button {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: var(--radius-full);
+      border: none;
+      background: transparent;
+      color: var(--color-ink-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 140ms var(--ease-out);
+    }
+
+    .segmented button.active { background: var(--color-primary); color: var(--color-on-primary); }
+
+    .search-input {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface);
+      font-size: 13px;
+      min-width: 210px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--color-ink-soft); }
+
+    /* Status Tags (20px tall, 6px radius, tinted fill per DESIGN.md) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 20px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tag-green { background: var(--color-tag-green); color: var(--color-status-green); }
+    .tag-pink { background: var(--color-tag-pink); color: var(--color-status-pink); }
+    .tag-amber { background: var(--color-tag-amber); color: var(--color-status-amber); }
+    .tag-neutral { background: var(--color-surface-raised); color: var(--color-ink-soft); }
+
+    /* Kanban Board */
+    .kanban-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(230px, 1fr));
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .kanban-col {
+      background: var(--color-surface-alt);
+      border: 1px solid var(--color-hairline-soft);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      min-height: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 150ms var(--ease-out);
+    }
+
+    .kanban-col.drag-over { border-color: var(--aura-orange); }
+
+    .kanban-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 6px;
+      border-bottom: 1px solid var(--color-hairline-soft);
+    }
+
+    .kanban-col-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-ink-soft);
+    }
+
+    .kanban-count { font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-muted); }
+
+    /* Card Graphite / Alabaster: NO drop shadow, 1px hairline */
+    .post-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+    }
+
+    .post-card:hover { border-color: var(--color-hairline-strong); transform: translateY(-1px); }
+
+    .post-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--color-hairline-soft);
+      position: relative;
+      background: var(--color-surface-alt);
+    }
+
+    .post-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .media-kind-badge {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: var(--radius-xs);
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .post-card-title { font-size: 14px; font-weight: 500; color: var(--color-ink); margin: 0; }
+    .post-card-excerpt {
+      font-size: 12px;
+      color: var(--color-ink-muted);
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .post-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .plat-badges { display: inline-flex; gap: 4px; align-items: center; }
+
+    .plat-pill {
+      height: 20px;
+      padding: 0 7px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--color-ink-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-quick-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--color-hairline-soft);
+    }
+
+    .mini-action-btn {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline-soft);
+      background: transparent;
+      color: var(--color-ink-muted);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .mini-action-btn:hover { background: var(--color-surface-raised); color: var(--color-ink); }
+    .mini-action-btn.danger:hover { color: var(--color-status-pink); border-color: var(--color-status-pink); }
+
+    /* List Table */
+    .table-wrap {
+      background: var(--color-surface);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-xl);
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--color-hairline-soft); font-size: 13px; }
+    th {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-ink-muted);
+      background: var(--color-surface-alt);
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--color-surface-raised); }
+
+    /* Split-View Composer */
+    .composer-mobile-tabs { display: none; margin-bottom: 14px; }
+
+    .composer-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel-box {
+      background: var(--color-surface);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+    }
+
+    .field-label { display: block; font-size: 12px; font-weight: 500; color: var(--color-ink-soft); margin-bottom: 6px; }
+
+    .input-box, .textarea-box, .select-box {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface-alt);
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--color-ink);
+      outline: none;
+      transition: border-color 140ms var(--ease-out);
+    }
+
+    .input-box:focus, .textarea-box:focus, .select-box:focus { border-color: var(--color-ink-soft); }
+    .textarea-box { min-height: 116px; resize: vertical; line-height: 1.55; }
+
+    .account-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .account-chip {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--color-ink-muted);
+      transition: all 140ms var(--ease-out);
+    }
+
+    .account-chip.selected { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+
+    .override-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--color-hairline-soft);
+      padding-bottom: 10px;
+      margin: 18px 0 14px;
+    }
+
+    .override-tab {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-hairline-soft);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-ink-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .override-tab.active {
+      background: var(--color-surface-raised);
+      color: var(--color-ink);
+      border-color: var(--color-hairline-strong);
+    }
+
+    .custom-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--aura-orange); display: inline-block; }
+
+    .media-strip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    .media-mini {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-hairline);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .media-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-mini.selected-media { outline: 2px solid var(--aura-orange); outline-offset: 2px; }
+
+    .platform-options-card {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-hairline-soft);
+      background: var(--color-surface-alt);
+      display: grid;
+      gap: 12px;
+    }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; flex-wrap: wrap; }
+
+    .scrubber-range { width: 100%; accent-color: var(--aura-orange); cursor: pointer; }
+
+    .composer-actions {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-hairline-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Right Preview Mockup */
+    .preview-frame-shell {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface-alt);
+      padding: 14px;
+    }
+
+    .preview-media-box {
+      width: 100%;
+      max-height: 350px;
+      margin: 0 auto 12px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--color-hairline-soft);
+      background: var(--color-canvas);
+      position: relative;
+      transition: aspect-ratio 180ms var(--ease-out);
+    }
+
+    .preview-media-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .cover-stamp-overlay {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .preview-caption-box { font-size: 13.5px; line-height: 1.55; color: var(--color-ink); white-space: pre-wrap; word-break: break-word; }
+
+    .seemore-divider { margin: 8px 0; border-top: 1px dashed var(--color-hairline-strong); text-align: right; }
+    .seemore-divider span {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--color-ink-muted);
+      background: var(--color-surface-alt);
+      padding-left: 6px;
+      position: relative;
+      top: -9px;
+    }
+
+    .validation-list { margin-top: 14px; display: grid; gap: 8px; }
+    .validation-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-hairline-soft);
+      font-size: 12px;
+    }
+
+    /* Calendar */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(110px, 1fr));
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      background: var(--color-surface);
+    }
+
+    .cal-head-cell {
+      padding: 10px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--color-ink-muted);
+      background: var(--color-surface-alt);
+      border-bottom: 1px solid var(--color-hairline-soft);
+      border-right: 1px solid var(--color-hairline-soft);
+    }
+
+    .cal-head-cell:nth-child(7n) { border-right: none; }
+    .cal-cell { min-height: 116px; padding: 8px; border-bottom: 1px solid var(--color-hairline-soft); border-right: 1px solid var(--color-hairline-soft); display: flex; flex-direction: column; gap: 6px; }
+    .cal-cell:nth-child(7n) { border-right: none; }
+    .cal-cell.muted-day { opacity: 0.45; }
+
+    .cal-day-num { font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-muted); display: flex; align-items: center; justify-content: space-between; }
+    .cal-today-dot { padding: 1px 6px; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font-weight: 500; }
+
+    .cal-chip {
+      width: 100%;
+      text-align: left;
+      padding: 6px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface-alt);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 140ms var(--ease-out);
+    }
+
+    .cal-chip:hover { border-color: var(--color-hairline-strong); }
+    .cal-chip-top { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--color-ink-muted); }
+
+    .status-dot { width: 7px; height: 7px; border-radius: var(--radius-full); display: inline-block; }
+    .dot-green { background: var(--color-status-green); }
+    .dot-pink { background: var(--color-status-pink); }
+    .dot-ivory { background: var(--color-primary); }
+
+    .cal-week-grid { display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: 10px; overflow-x: auto; }
+    .cal-week-col { background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: var(--radius-lg); padding: 12px; min-height: 360px; display: flex; flex-direction: column; gap: 8px; }
+
+    /* Drawer & Modal */
+    .drawer-backdrop, .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(6px);
+      display: none;
+      z-index: 60;
+    }
+
+    .drawer-backdrop.open { display: flex; justify-content: flex-end; }
+    .modal-backdrop.open { display: grid; place-items: center; padding: 16px; z-index: 70; }
+
+    .drawer-panel {
+      width: 400px;
+      max-width: 100vw;
+      height: 100%;
+      background: var(--color-canvas);
+      border-left: 1px solid var(--color-hairline);
+      padding: 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: slideLeft 180ms var(--ease-out);
+    }
+
+    .modal-panel {
+      width: 420px;
+      max-width: 100%;
+      background: var(--color-surface);
+      border: 1px solid var(--color-hairline);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      display: grid;
+      gap: 14px;
+      animation: fadeSlide 160ms var(--ease-out);
+    }
+
+    @keyframes slideLeft {
+      from { transform: translateX(24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 10px 16px;
+      border-radius: var(--radius-full);
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 80;
+      display: none;
+    }
+
+    .toast.show { display: inline-flex; animation: fadeSlide 160ms var(--ease-out); }
+
+    @media (max-width: 1120px) { .composer-split { grid-template-columns: 1fr; } }
+
+    @media (max-width: 820px) {
+      .app-frame { padding: 0; gap: 0; }
+      .app-main { border-radius: 0; border: none; }
+      .app-sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0;
+        border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
+        transform: translateX(-105%);
+      }
+      .app-sidebar.mobile-open { transform: translateX(0); }
+      .mobile-menu-btn { display: inline-grid; }
+      .workspace-chip { display: none; }
+      .view-scroll { padding: 16px; }
+      .page-title { font-size: 34px; }
+      .composer-mobile-tabs { display: inline-flex; }
+      .composer-split .composer-pane-hidden { display: none; }
+      .cal-grid { min-width: 720px; }
+      .cal-scroll { overflow-x: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-frame">
+    <aside class="app-sidebar" id="sidebar">
+      <div class="brand-row">
+        <div class="brand-lockup">
+          <div class="brand-mark">D</div>
+          <div class="brand-text">
+            <span class="brand-name">DraftKuy</span>
+            <span class="brand-sub" data-i18n="brandSub">Workspace Studio</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="collapseBtn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+      </div>
+
+      <button class="btn-create" id="newDraftBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="create-label" data-i18n="newDraft">Buat Draf</span>
+      </button>
+
+      <nav class="nav-list" aria-label="Main Navigation">
+        <button class="nav-item active" data-view="board">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="14" rx="1.5"/></svg>
+          <span class="nav-label" data-i18n="navBoard">Papan Draf</span>
+        </button>
+        <button class="nav-item" data-view="calendar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <span class="nav-label" data-i18n="navCalendar">Kalender</span>
+        </button>
+        <button class="nav-item" data-view="composer">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+          <span class="nav-label" data-i18n="navComposer">Composer</span>
+        </button>
+        <button class="nav-item" data-view="media">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+          <span class="nav-label" data-i18n="navMedia">Media Library</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.82-.33 1.7 1.7 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.7 1.7 0 00-1-1.51 1.7 1.7 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.7 1.7 0 00.33-1.82 1.7 1.7 0 00-1.51-1H3a2 2 0 010-4h.09a1.7 1.7 0 001.51-1 1.7 1.7 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.7 1.7 0 001.82.33h.08a1.7 1.7 0 001-1.51V3a2 2 0 014 0v.09a1.7 1.7 0 001 1.51 1.7 1.7 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.7 1.7 0 00-.33 1.82v.08a1.7 1.7 0 001.51 1H21a2 2 0 010 4h-.09a1.7 1.7 0 00-1.51 1z"/></svg>
+          <span class="nav-label" data-i18n="navSettings">Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="avatar-circle">RL</div>
+        <div class="sidebar-footer-meta">
+          <div class="sidebar-user">Raka & Tim</div>
+          <div class="sidebar-role" data-i18n="roleOwner">Owner · 4 Akun Terhubung</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="canvas-aura"></div>
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div class="workspace-chip">
+            <span>KopiKuy Studio</span>
+            <span style="opacity:.4">·</span>
+            <span class="mono">Asia/Jakarta (WIB)</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="pill-ghost" id="langBtn" title="Switch Language">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
+            <span id="langLabel">ID</span>
+          </button>
+
+          <button class="pill-ghost" id="themeBtn" title="Switch Dark / Light Mode">
+            <span id="themeIconWrap" style="display:inline-flex;align-items:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+            </span>
+            <span id="themeLabel" data-i18n="themeDark">Dark</span>
+          </button>
+
+          <div class="notif-wrap">
+            <button class="icon-btn" id="notifBtn" aria-label="Notifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+              <span class="notif-dot">2</span>
+            </button>
+            <div class="popover-glass" id="notifPopover">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <strong style="font-size:13px" data-i18n="notifTitle">Peringatan Sistem</strong>
+                <span class="tag tag-neutral mono">2</span>
+              </div>
+              <div style="display:grid;gap:8px;">
+                <div style="padding:10px;border-radius:12px;border:1px solid var(--color-hairline-soft);background:var(--color-surface);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <span class="tag tag-pink">Partial Failed</span>
+                    <span class="mono" style="font-size:10px;color:var(--color-ink-muted)">12:00 WIB</span>
+                  </div>
+                  <div style="font-size:12px;margin-bottom:8px;" data-i18n="notifPartialBody">Promo Akhir Tahun: X terkirim, Instagram gagal (timeout 504).</div>
+                  <button class="pill-ghost" style="height:26px;font-size:11px;padding:0 10px;" onclick="openCalendarDetail('p5')" data-i18n="retryFailed">Retry Target Gagal</button>
+                </div>
+                <div style="padding:10px;border-radius:12px;border:1px solid var(--color-hairline-soft);background:var(--color-surface);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <span class="tag tag-amber" data-i18n="tokenExpiring">Token H-5</span>
+                    <span class="mono" style="font-size:10px;color:var(--color-ink-muted)">Instagram</span>
+                  </div>
+                  <div style="font-size:12px;" data-i18n="notifTokenBody">Token @kopikuy.id berakhir 5 hari lagi. Auto-refresh dijadwalkan.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="view-scroll">
+        <!-- VIEW 1: BOARD -->
+        <section class="view-panel active" id="view-board">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" data-i18n="boardTitle">Papan Draf Konten</h1>
+              <p class="page-subtitle" data-i18n="boardSubtitle">Kelola alur dari ide mentah hingga tayang di X, Instagram, dan TikTok.</p>
+            </div>
+            <div class="segmented" id="boardModeToggle">
+              <button class="active" data-mode="kanban" data-i18n="modeKanban">Kanban</button>
+              <button data-mode="list" data-i18n="modeList">Daftar</button>
+            </div>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="chip-group" id="platformFilters">
+              <button class="filter-chip active" data-plat="all" data-i18n="filterAll">Semua</button>
+              <button class="filter-chip" data-plat="x">X</button>
+              <button class="filter-chip" data-plat="instagram">Instagram</button>
+              <button class="filter-chip" data-plat="tiktok">TikTok</button>
+            </div>
+            <input class="search-input" id="boardSearch" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Cari judul atau caption..." />
+          </div>
+
+          <div id="boardContainer"></div>
+        </section>
+
+        <!-- VIEW 2: CALENDAR -->
+        <section class="view-panel" id="view-calendar">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" data-i18n="calendarMonthTitle">Desember 2026</h1>
+              <p class="page-subtitle" data-i18n="calendarSubtitle">Seluruh jam tayang ditampilkan dalam Asia/Jakarta (WIB).</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <div class="segmented" id="calModeToggle">
+                <button class="active" data-cal="month" data-i18n="calMonth">Bulan</button>
+                <button data-cal="week" data-i18n="calWeek">Minggu</button>
+              </div>
+              <button class="pill-ghost" onclick="showToast(t('toastMoved'))" data-i18n="calToday">Hari Ini · 17 Des</button>
+            </div>
+          </div>
+          <div class="cal-scroll" id="calendarContainer"></div>
+        </section>
+
+        <!-- VIEW 3: SPLIT-VIEW COMPOSER -->
+        <section class="view-panel" id="view-composer">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" data-i18n="composerTitle">Studio Composer</h1>
+              <p class="page-subtitle" data-i18n="composerSubtitle">Tulis 1 Base Draft, sesuaikan per akun, pilih cover video, dan cek batas platform.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="pill-ghost" id="cancelComposerBtn" data-i18n="btnCancel">Batal</button>
+              <button class="pill-ghost" id="duplicateBtn" data-i18n="btnDuplicate">Duplikasi 1 Klik</button>
+            </div>
+          </div>
+
+          <div class="segmented composer-mobile-tabs" id="composerMobileTabs">
+            <button class="active" data-pane="editor" data-i18n="tabEditor">Editor</button>
+            <button data-pane="preview" data-i18n="tabPreview">Preview</button>
+          </div>
+
+          <div class="composer-split">
+            <div class="card-panel panel-box" id="composerEditorPane">
+              <div style="margin-bottom:14px;">
+                <label class="field-label" for="compTitle" data-i18n="labelInternalTitle">Judul Internal Draf</label>
+                <input id="compTitle" class="input-box" type="text" />
+              </div>
+
+              <div style="margin-bottom:14px;">
+                <label class="field-label" data-i18n="labelTargetAccounts">Akun Target (Multi-Akun Didukung)</label>
+                <div class="account-chips" id="accountSelector"></div>
+              </div>
+
+              <div>
+                <label class="field-label" data-i18n="labelMedia">Lampiran Media (Klik video BTS untuk uji Cover Scrubber)</label>
+                <div class="media-strip" id="composerMediaStrip"></div>
+              </div>
+
+              <div class="override-tabs" id="overrideTabs"></div>
+
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <label class="field-label" style="margin:0;" id="captionEditorLabel">Base Draft Caption</label>
+                    <button class="mini-action-btn" id="resetOverrideBtn" style="display:none;" data-i18n="btnResetBase">Reset ke Base Draft</button>
+                  </div>
+                  <span class="mono" style="font-size:12px;" id="charCounter">0 / 2200</span>
+                </div>
+                <textarea id="compCaption" class="textarea-box"></textarea>
+              </div>
+
+              <div id="platformSpecificOptions"></div>
+
+              <div class="composer-actions">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <button class="pill-ghost pill-danger" id="deletePostBtn" data-i18n="btnDeleteDraft">Hapus Draf</button>
+                  <button class="pill-ghost" id="unscheduleBtn" style="display:none;" data-i18n="btnUnschedule">Batalkan Jadwal</button>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <input type="datetime-local" id="compScheduleTime" class="input-box mono" style="width:auto;padding:7px 12px;font-size:12px;" value="2026-12-19T12:00" />
+                  <span class="mono" style="font-size:11px;color:var(--color-ink-muted)">WIB</span>
+                  <button class="pill-ghost" id="saveDraftBtn" data-i18n="btnSaveDraft">Simpan Ready</button>
+                  <button class="pill-ghost" id="publishNowBtn" data-i18n="btnPublishNow">Publish Now</button>
+                  <button class="pill-primary" id="scheduleBtn" data-i18n="btnSchedule">Jadwalkan</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Pane: Live Generic Preview -->
+            <div class="panel-box" id="composerPreviewPane">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+                <strong style="font-size:14px;" data-i18n="previewHeader">Live Preview Generik</strong>
+                <div class="segmented" id="ratioToggle">
+                  <button data-ratio="1/1">1:1</button>
+                  <button class="active" data-ratio="4/5">4:5</button>
+                  <button data-ratio="9/16">9:16</button>
+                  <button data-ratio="16/9">16:9</button>
+                </div>
+              </div>
+
+              <div class="preview-frame-shell">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="avatar-circle" style="width:28px;height:28px;font-size:11px;">KK</div>
+                    <div>
+                      <div style="font-size:12px;font-weight:600;" id="previewAccountName">@kopikuy.id</div>
+                      <div class="mono" style="font-size:10px;color:var(--color-ink-muted);" id="previewPlatformMeta">Instagram · 4:5</div>
+                    </div>
+                  </div>
+                  <span class="tag tag-neutral mono" id="previewRatioBadge">4:5</span>
+                </div>
+
+                <div class="preview-media-box" id="previewMediaBox" style="aspect-ratio:4/5;"></div>
+                <div class="preview-caption-box" id="previewCaptionText"></div>
+                <div class="seemore-divider" id="seeMoreMarker"><span data-i18n="seeMoreFold">batas potong "See more"</span></div>
+              </div>
+
+              <div class="validation-list" id="validationList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: MEDIA LIBRARY -->
+        <section class="view-panel" id="view-media">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" data-i18n="mediaTitle">Media Library</h1>
+              <p class="page-subtitle" data-i18n="mediaSubtitle">Streaming upload (Gambar ≤20MB, Video ≤500MB). Aset jadwal aktif terkunci aman.</p>
+            </div>
+            <button class="pill-primary" onclick="showToast(t('toastUploadDemo'))" data-i18n="btnUploadMedia">Upload Aset</button>
+          </div>
+          <div class="media-grid" id="mediaLibraryGrid"></div>
+        </section>
+
+        <!-- VIEW 5: SETTINGS -->
+        <section class="view-panel" id="view-settings">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title" data-i18n="settingsTitle">Pengaturan Workspace</h1>
+              <p class="page-subtitle" data-i18n="settingsSubtitle">Koneksi OAuth multi-akun, anggota tim, webhook Telegram/Discord, dan backup JSON.</p>
+            </div>
+            <button class="pill-ghost" onclick="showToast(t('toastExportJson'))" data-i18n="btnExportJson">Export JSON Backup</button>
+          </div>
+          <div class="settings-grid" id="settingsContainer"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Slide-Over Detail Drawer -->
+  <div class="drawer-backdrop" id="detailDrawerBackdrop">
+    <div class="drawer-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span class="tag tag-neutral mono" id="drawerStatusTag">scheduled</span>
+        <button class="icon-btn" id="closeDrawerBtn" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div>
+        <h2 style="font-family:var(--font-serif);font-weight:400;font-size:30px;margin:0;line-height:1.1;" id="drawerTitle"></h2>
+        <div class="mono" style="font-size:12px;color:var(--color-ink-muted);margin-top:6px;" id="drawerTime"></div>
+      </div>
+      <div id="drawerTargets" style="display:grid;gap:8px;"></div>
+      <div style="margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--color-hairline-soft);">
+        <button class="pill-ghost pill-danger" id="drawerDeleteBtn" data-i18n="btnDeleteDraft">Hapus Draf</button>
+        <button class="pill-ghost" id="drawerUnscheduleBtn" style="display:none;" data-i18n="btnUnschedule">Batalkan Jadwal</button>
+        <button class="pill-ghost" id="drawerRetryBtn" style="display:none;" data-i18n="retryFailed">Retry Target Gagal</button>
+        <button class="pill-primary" id="drawerOpenComposerBtn" data-i18n="openInComposer">Buka di Composer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop" id="confirmBackdrop">
+    <div class="modal-panel" role="dialog" aria-modal="true">
+      <h3 style="font-family:var(--font-serif);font-weight:400;font-size:26px;margin:0;" id="confirmTitle">Konfirmasi</h3>
+      <p style="margin:0;font-size:13.5px;color:var(--color-ink-soft);line-height:1.5;" id="confirmBody"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button class="pill-ghost" id="confirmCancelBtn" data-i18n="btnCancel">Batal</button>
+        <button class="pill-primary" id="confirmOkBtn" data-i18n="btnConfirm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const I18N = {
+      id: {
+        brandSub: "Workspace Studio",
+        newDraft: "Buat Draf",
+        navBoard: "Papan Draf",
+        navCalendar: "Kalender",
+        navComposer: "Composer",
+        navMedia: "Media Library",
+        navSettings: "Pengaturan",
+        roleOwner: "Owner · 4 Akun Terhubung",
+        themeDark: "Dark",
+        themeLight: "Light",
+        notifTitle: "Peringatan Sistem",
+        notifPartialBody: "Promo Akhir Tahun: X terkirim, Instagram gagal (timeout 504).",
+        retryFailed: "Retry Target Gagal",
+        tokenExpiring: "Token H-5",
+        notifTokenBody: "Token @kopikuy.id berakhir 5 hari lagi. Auto-refresh dijadwalkan.",
+        boardTitle: "Papan Draf Konten",
+        boardSubtitle: "Kelola alur dari ide mentah hingga tayang di X, Instagram, dan TikTok.",
+        modeKanban: "Kanban",
+        modeList: "Daftar",
+        filterAll: "Semua",
+        searchPlaceholder: "Cari judul atau caption...",
+        colIdea: "Ide",
+        colDrafting: "Menulis",
+        colReady: "Siap",
+        colScheduled: "Terjadwal",
+        colPublished: "Tayang / Isu",
+        thTitle: "Konten",
+        thStatus: "Status",
+        thAccounts: "Akun Target",
+        thSchedule: "Jadwal (WIB)",
+        thActions: "Aksi",
+        btnEdit: "Edit",
+        calendarMonthTitle: "Desember 2026",
+        calendarSubtitle: "Seluruh jam tayang ditampilkan dalam Asia/Jakarta (WIB).",
+        calMonth: "Bulan",
+        calWeek: "Minggu",
+        calToday: "Hari Ini · 17 Des",
+        composerTitle: "Studio Composer",
+        composerSubtitle: "Tulis 1 Base Draft, sesuaikan per akun, pilih cover video, dan cek batas platform.",
+        btnCancel: "Batal",
+        btnConfirm: "Ya, Lanjutkan",
+        btnDuplicate: "Duplikasi 1 Klik",
+        btnResetBase: "Reset ke Base Draft",
+        btnDeleteDraft: "Hapus Draf",
+        btnUnschedule: "Batalkan Jadwal",
+        tabEditor: "Editor",
+        tabPreview: "Preview",
+        labelInternalTitle: "Judul Internal Draf",
+        labelTargetAccounts: "Akun Target (Multi-Akun Didukung)",
+        labelMedia: "Lampiran Media (Klik video BTS untuk uji Cover Scrubber)",
+        btnSaveDraft: "Simpan Ready",
+        btnPublishNow: "Publish Now",
+        btnSchedule: "Jadwalkan",
+        previewHeader: "Live Preview Generik",
+        seeMoreFold: 'batas potong "See more"',
+        mediaTitle: "Media Library",
+        mediaSubtitle: "Streaming upload (Gambar ≤20MB, Video ≤500MB). Aset jadwal aktif terkunci aman.",
+        btnUploadMedia: "Upload Aset",
+        btnDeleteAsset: "Hapus Aset",
+        settingsTitle: "Pengaturan Workspace",
+        settingsSubtitle: "Koneksi OAuth multi-akun, anggota tim, webhook Telegram/Discord, dan backup JSON.",
+        btnExportJson: "Export JSON Backup",
+        openInComposer: "Buka di Composer",
+        statusIdea: "Ide",
+        statusDrafting: "Drafting",
+        statusReady: "Ready",
+        statusScheduled: "Scheduled",
+        statusPosted: "Posted",
+        statusPartial: "Partial Failed",
+        toastSaved: "Disimpan sebagai Ready",
+        toastScheduled: "Post berhasil dijadwalkan ke antrean",
+        toastPublishedNow: "Masuk antrean Publish Now (worker 30d)",
+        toastDuplicated: "Draf berhasil diduplikasi menjadi draf baru",
+        toastMoved: "Status / jadwal diperbarui",
+        toastUnscheduled: "Jadwal dibatalkan; draf dikembalikan ke status Ready",
+        toastDeleted: "Draf berhasil dihapus",
+        toastAssetDeleted: "Aset media dihapus dari library",
+        toastResetBase: "Override dihapus; kembali memakai Base Draft",
+        toastRetried: "Target yang gagal dijadwalkan ulang untuk retry",
+        toastUploadDemo: "Demo: Streaming upload langsung ke StorageProvider",
+        toastExportJson: "Demo: Mengunduh draftkuy-backup-2026-12-17.json",
+        validOk: "Valid & siap tayang",
+        validOver280: "Melebihi batas 280 karakter X",
+        validNeedMedia: "Platform ini mewajibkan minimal 1 media",
+        igFormatLabel: "Format IG terdeteksi",
+        igShareFeed: "Bagikan Reels ke Feed Instagram",
+        igAltText: "Alt Text Aksesibilitas (Opsional)",
+        igCoverSource: "Thumbnail / Cover Reels",
+        igCoverFrame: "Frame Video",
+        igCoverCustom: "Upload Cover",
+        coverFrameLabel: "Pilih Detik Frame Cover",
+        ttMode: "Mode Kirim TikTok",
+        ttInbox: "Inbox / Draft (Default)",
+        ttDirect: "Direct Post (Post-Audit)",
+        ttPrivacy: "Privasi Video",
+        ttInteractions: "Izin Interaksi (Comment / Duet / Stitch)",
+        xNote: "X di MVP mendukung Caption + hingga 4 gambar atau 1 video (cover video memakai frame otomatis dari X).",
+        mediaInUse: "Dipakai jadwal aktif (terkunci 409)",
+        mediaFree: "Siap dipakai atau dihapus",
+        confirmDiscardTitle: "Buang perubahan yang belum disimpan?",
+        confirmDiscardBody: "Kamu punya perubahan di Composer yang belum disimpan. Yakin ingin kembali ke Board?",
+        confirmDeleteTitle: "Hapus draf ini?",
+        confirmDeleteBody: "Draf dan jadwal terkait di DraftKuy akan dihapus permanen.",
+        confirmDeletePostedBody: "Post ini sudah tayang di media sosial. Menghapus hanya menghilangkan catatan arsip lokal di DraftKuy, bukan menghapus postingan di X/IG/TikTok.",
+        confirmDeleteAssetTitle: "Hapus aset media?",
+        confirmDeleteAssetBody: "File akan dihapus permanen dari StorageProvider."
+      },
+      en: {
+        brandSub: "Workspace Studio",
+        newDraft: "New Draft",
+        navBoard: "Draft Board",
+        navCalendar: "Calendar",
+        navComposer: "Composer",
+        navMedia: "Media Library",
+        navSettings: "Settings",
+        roleOwner: "Owner · 4 Connected Accounts",
+        themeDark: "Dark",
+        themeLight: "Light",
+        notifTitle: "System Alerts",
+        notifPartialBody: "Year-End Promo: X posted, Instagram failed (504 timeout).",
+        retryFailed: "Retry Failed Targets",
+        tokenExpiring: "Token 5d left",
+        notifTokenBody: "@kopikuy.id token expires in 5 days. Auto-refresh queued.",
+        boardTitle: "Content Draft Board",
+        boardSubtitle: "Move content from raw ideas to scheduled publishing across X, Instagram, and TikTok.",
+        modeKanban: "Kanban",
+        modeList: "List",
+        filterAll: "All",
+        searchPlaceholder: "Search title or caption...",
+        colIdea: "Idea",
+        colDrafting: "Drafting",
+        colReady: "Ready",
+        colScheduled: "Scheduled",
+        colPublished: "Published / Issues",
+        thTitle: "Content",
+        thStatus: "Status",
+        thAccounts: "Target Accounts",
+        thSchedule: "Schedule (WIB)",
+        thActions: "Actions",
+        btnEdit: "Edit",
+        calendarMonthTitle: "December 2026",
+        calendarSubtitle: "All schedule times are shown in Asia/Jakarta (WIB).",
+        calMonth: "Month",
+        calWeek: "Week",
+        calToday: "Today · Dec 17",
+        composerTitle: "Studio Composer",
+        composerSubtitle: "Write 1 Base Draft, customize per account, pick video cover, and validate platform rules.",
+        btnCancel: "Cancel",
+        btnConfirm: "Yes, Continue",
+        btnDuplicate: "1-Click Duplicate",
+        btnResetBase: "Reset to Base Draft",
+        btnDeleteDraft: "Delete Draft",
+        btnUnschedule: "Unschedule",
+        tabEditor: "Editor",
+        tabPreview: "Preview",
+        labelInternalTitle: "Internal Draft Title",
+        labelTargetAccounts: "Target Accounts (Multi-Account Supported)",
+        labelMedia: "Media Attachments (Click BTS video to test Cover Scrubber)",
+        btnSaveDraft: "Save as Ready",
+        btnPublishNow: "Publish Now",
+        btnSchedule: "Schedule",
+        previewHeader: "Generic Live Preview",
+        seeMoreFold: '"See more" fold line',
+        mediaTitle: "Media Library",
+        mediaSubtitle: "Streaming upload (Images ≤20MB, Video ≤500MB). Active schedule assets are protected.",
+        btnUploadMedia: "Upload Asset",
+        btnDeleteAsset: "Delete Asset",
+        settingsTitle: "Workspace Settings",
+        settingsSubtitle: "Multi-account OAuth connections, team members, Telegram/Discord webhooks, and JSON backup.",
+        btnExportJson: "Export JSON Backup",
+        openInComposer: "Open in Composer",
+        statusIdea: "Idea",
+        statusDrafting: "Drafting",
+        statusReady: "Ready",
+        statusScheduled: "Scheduled",
+        statusPosted: "Posted",
+        statusPartial: "Partial Failed",
+        toastSaved: "Saved as Ready",
+        toastScheduled: "Post added to scheduler queue",
+        toastPublishedNow: "Queued for immediate Publish Now",
+        toastDuplicated: "Draft duplicated into a new copy",
+        toastMoved: "Status / schedule updated",
+        toastUnscheduled: "Schedule canceled; draft returned to Ready",
+        toastDeleted: "Draft deleted",
+        toastAssetDeleted: "Media asset removed from library",
+        toastResetBase: "Override cleared; reverted to Base Draft",
+        toastRetried: "Failed targets queued for retry",
+        toastUploadDemo: "Demo: Streaming upload directly to StorageProvider",
+        toastExportJson: "Demo: Downloading draftkuy-backup-2026-12-17.json",
+        validOk: "Valid & ready",
+        validOver280: "Exceeds X 280-character limit",
+        validNeedMedia: "This platform requires at least 1 media asset",
+        igFormatLabel: "Detected IG format",
+        igShareFeed: "Share Reels to Instagram Feed",
+        igAltText: "Accessibility Alt Text (Optional)",
+        igCoverSource: "Reels Thumbnail / Cover",
+        igCoverFrame: "Video Frame",
+        igCoverCustom: "Upload Cover",
+        coverFrameLabel: "Pick Cover Frame Timestamp",
+        ttMode: "TikTok Delivery Mode",
+        ttInbox: "Inbox / Draft (Default)",
+        ttDirect: "Direct Post (Audited)",
+        ttPrivacy: "Video Privacy",
+        ttInteractions: "Interactions (Comment / Duet / Stitch)",
+        xNote: "X in MVP supports Caption + up to 4 images or 1 video (video cover uses X's automatic first frame).",
+        mediaInUse: "Used by active schedule (409 locked)",
+        mediaFree: "Ready to reuse or delete",
+        confirmDiscardTitle: "Discard unsaved changes?",
+        confirmDiscardBody: "You have unsaved edits in the Composer. Return to Board anyway?",
+        confirmDeleteTitle: "Delete this draft?",
+        confirmDeleteBody: "This draft and its DraftKuy schedule will be permanently deleted.",
+        confirmDeletePostedBody: "This post is already live on social media. Deleting only removes the local archive record in DraftKuy, not the live social post.",
+        confirmDeleteAssetTitle: "Delete media asset?",
+        confirmDeleteAssetBody: "The file will be permanently removed from StorageProvider."
+      }
+    };
+
+    function svgPlatformIcon(plat, size = 11) {
+      if (plat === "x") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
+      }
+      if (plat === "instagram") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.78 1.52V6.76a4.85 4.85 0 01-1.01-.07z"/></svg>`;
+    }
+
+    function svgPoster(title, sub, c1, c2, c3) {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 420'>
+        <defs>
+          <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+            <stop offset='0%' stop-color='${c1}'/>
+            <stop offset='55%' stop-color='${c2}'/>
+            <stop offset='100%' stop-color='${c3}'/>
+          </linearGradient>
+        </defs>
+        <rect width='640' height='420' fill='url(#g)'/>
+        <circle cx='490' cy='110' r='130' fill='rgba(255,255,255,0.14)'/>
+        <circle cx='140' cy='350' r='110' fill='rgba(0,0,0,0.22)'/>
+        <text x='40' y='320' fill='rgba(255,255,255,0.92)' font-family='Georgia, serif' font-size='44'>${title}</text>
+        <text x='42' y='360' fill='rgba(255,255,255,0.72)' font-family='monospace' font-size='18'>${sub}</text>
+      </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    let MEDIA = [
+      { id: "m1", name: "matcha-oat-pour.jpg", kind: "image", dim: "1080×1350", size: "2.4 MB", locked: true, url: svgPoster("Matcha Oat", "4:5 · STUDIO POUR", "#1B4332", "#40916C", "#D8F3DC") },
+      { id: "m2", name: "roastery-bts-reel.mp4", kind: "video", durationSec: 24, dim: "1080×1920", size: "38.2 MB", locked: true, url: svgPoster("Roastery BTS", "9:16 · 00:24 MP4", "#3D1E12", "#B55228", "#F4A261") },
+      { id: "m3", name: "weekend-drip-bundle.jpg", kind: "image", dim: "1080×1080", size: "1.8 MB", locked: false, url: svgPoster("Drip Bundle", "1:1 · CAROUSEL", "#1D2440", "#5B3A82", "#FF4D8D") },
+      { id: "m4", name: "holiday-merch-26.jpg", kind: "image", dim: "1600×900", size: "3.1 MB", locked: true, url: svgPoster("Holiday 26", "16:9 · CAMPAIGN", "#2B111A", "#9E2A2B", "#FF7A33") }
+    ];
+
+    const CUSTOM_COVERS = [
+      { id: "c1", label: "Cover A · Studio Warm", url: svgPoster("REELS COVER", "CUSTOM UPLOAD · 9:16", "#23192D", "#723D70", "#FF7A33") },
+      { id: "c2", label: "Cover B · Espresso", url: svgPoster("ROASTING 26", "CUSTOM UPLOAD · 9:16", "#2A1510", "#8C3B2B", "#F4A261") }
+    ];
+
+    const ACCOUNTS = [
+      { id: "a1", platform: "x", handle: "@kopikuy_id", health: "active" },
+      { id: "a2", platform: "instagram", handle: "@kopikuy.id", health: "expiring_soon" },
+      { id: "a3", platform: "tiktok", handle: "@kopikuy.official", health: "active" },
+      { id: "a4", platform: "instagram", handle: "@kopikuy.bali", health: "active" }
+    ];
+
+    let posts = [
+      {
+        id: "p1", title: "Ide Kolaborasi Keramik Lokal", status: "idea", day: null, time: null, mediaId: "m3",
+        baseCaption: "Ngobrol bareng pengrajin cangkir tanah liat lokal untuk edisi terbatas Januari nanti.",
+        targets: ["a2"]
+      },
+      {
+        id: "p2", title: "Catatan Sangrai Gayo 204C", status: "drafting", day: null, time: null, mediaId: "m2",
+        baseCaption: "Kenapa suhu 204C di menit ke-11 menentukan manis alami biji Arabika Gayo? Simak catatan singkat baristanya.",
+        targets: ["a1", "a3"],
+        igCoverMode: "frame", coverOffsetMs: 4200, ttCoverOffsetMs: 6500
+      },
+      {
+        id: "p3", title: "Menu Baru Matcha Oat Latte", status: "ready", day: 19, time: "12:00", mediaId: "m2",
+        baseCaption: "Matcha ceremonial Uji dipadukan oat milk creamy tanpa gula tambahan. Tersedia mulai Jumat ini di semua outlet KopiKuy!\n\nCobain versi panas atau dingin, lalu kasih tahu favoritmu di komentar.",
+        targets: ["a1", "a2", "a3"],
+        overrides: {
+          a1: "Matcha ceremonial Uji + oat milk creamy tanpa gula tambahan. Mulai Jumat ini di semua outlet KopiKuy!",
+          a2: "",
+          a3: "POV: bikin Matcha Oat Latte paling creamy tanpa gula tambahan #kopikuy #matcha"
+        },
+        igShareFeed: true, igAltText: "Segelas Matcha Oat Latte dingin di meja kayu gelap",
+        igCoverMode: "frame", igCustomCoverId: "c1", coverOffsetMs: 5400,
+        ttMode: "inbox_draft", ttPrivacy: "PUBLIC_TO_EVERYONE", ttComment: true, ttDuet: true, ttStitch: false, ttCoverOffsetMs: 3200
+      },
+      {
+        id: "p4", title: "Behind the Scenes Barista Pagi", status: "scheduled", day: 18, time: "09:00", mediaId: "m2",
+        baseCaption: "Jam 06.30 pagi sebelum pintu dibuka: kalibrasi espresso hari ini dapat profile cokelat pekat dan sedikit citrus.",
+        targets: ["a2", "a3"],
+        igCoverMode: "custom", igCustomCoverId: "c1", coverOffsetMs: 2000, ttCoverOffsetMs: 8000
+      },
+      {
+        id: "p6", title: "Weekend Drip Bag Bundle", status: "scheduled", day: 21, time: "19:00", mediaId: "m3",
+        baseCaption: "Paket 6 drip bag edisi akhir pekan sudah bisa dipesan lewat tautan bio.",
+        targets: ["a1", "a2", "a4"]
+      },
+      {
+        id: "p5", title: "Promo Akhir Tahun 2026", status: "partial_failed", day: 17, time: "12:00", mediaId: "m4",
+        baseCaption: "Diskon akhir tahun untuk semua biji kopi single origin hingga 25 Desember.",
+        targets: ["a1", "a2"],
+        targetResults: [
+          { accountId: "a1", status: "posted", note: "https://x.com/kopikuy_id/status/19820192" },
+          { accountId: "a2", status: "failed", note: "HTTP 504 Gateway Timeout dari Meta Container API (3/3 retry)" }
+        ]
+      },
+      {
+        id: "p7", title: "Catatan Panen Flores Manggarai", status: "posted", day: 15, time: "17:00", mediaId: "m1",
+        baseCaption: "Batch panen baru Flores Manggarai sudah mendarat di roastery.",
+        targets: ["a1", "a2"],
+        targetResults: [
+          { accountId: "a1", status: "posted", note: "https://x.com/kopikuy_id/status/19811044" },
+          { accountId: "a2", status: "posted", note: "https://instagram.com/p/DKuy991a" }
+        ]
+      }
+    ];
+
+    const state = {
+      lang: "id",
+      theme: "dark",
+      view: "board",
+      boardMode: "kanban",
+      calMode: "month",
+      platFilter: "all",
+      search: "",
+      activePostId: "p3",
+      activeOverrideTab: "base",
+      previewRatio: "4/5",
+      composerDirty: false,
+      drawerPostId: null
+    };
+
+    const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || key;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    let confirmAction = null;
+    function openConfirm(title, body, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmBody").textContent = body;
+      confirmAction = onConfirm;
+      document.getElementById("confirmBackdrop").classList.add("open");
+    }
+
+    function closeConfirm() {
+      document.getElementById("confirmBackdrop").classList.remove("open");
+      confirmAction = null;
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = state.lang;
+      document.getElementById("langLabel").textContent = state.lang.toUpperCase();
+      document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+      document.getElementById("themeLabel").textContent = state.theme === "dark" ? t("themeDark") : t("themeLight");
+    }
+
+    function statusTagHTML(status) {
+      const map = {
+        idea: ["tag-neutral", t("statusIdea")],
+        drafting: ["tag-neutral", t("statusDrafting")],
+        ready: ["tag-neutral", t("statusReady")],
+        scheduled: ["tag-amber", t("statusScheduled")],
+        posted: ["tag-green", t("statusPosted")],
+        partial_failed: ["tag-pink", t("statusPartial")]
+      };
+      const [cls, label] = map[status] || ["tag-neutral", status];
+      return `<span class="tag ${cls}">${label}</span>`;
+    }
+
+    function platformBadgesHTML(targetIds) {
+      return targetIds.map((id) => ACCOUNTS.find((a) => a.id === id)).filter(Boolean).map((acc) => {
+        const short = acc.platform === "x" ? "X" : acc.platform === "instagram" ? "IG" : "TT";
+        return `<span class="plat-pill" title="${acc.handle}">${svgPlatformIcon(acc.platform, 10)}<span>${short}</span></span>`;
+      }).join("");
+    }
+
+    function unschedulePost(pid) {
+      const p = posts.find((x) => x.id === pid);
+      if (!p || p.status !== "scheduled") return;
+      p.status = "ready";
+      p.day = null;
+      p.time = null;
+      showToast(t("toastUnscheduled"));
+      if (state.view === "board") renderBoard();
+      if (state.view === "calendar") renderCalendar();
+      if (state.view === "composer") renderComposer();
+    }
+
+    function requestDeletePost(pid) {
+      const p = posts.find((x) => x.id === pid);
+      if (!p || p.status === "publishing") return;
+      const body = p.status === "posted" ? t("confirmDeletePostedBody") : t("confirmDeleteBody");
+      openConfirm(t("confirmDeleteTitle"), body, () => {
+        posts = posts.filter((x) => x.id !== pid);
+        document.getElementById("detailDrawerBackdrop").classList.remove("open");
+        if (state.activePostId === pid && posts.length) state.activePostId = posts[0].id;
+        state.composerDirty = false;
+        showToast(t("toastDeleted"));
+        if (state.view === "composer") switchView("board");
+        else switchView(state.view);
+      });
+    }
+
+    function renderBoard() {
+      const container = document.getElementById("boardContainer");
+      const filtered = posts.filter((p) => {
+        const matchesSearch = !state.search || (p.title + " " + p.baseCaption).toLowerCase().includes(state.search.toLowerCase());
+        const matchesPlat = state.platFilter === "all" || p.targets.some((id) => {
+          const acc = ACCOUNTS.find((a) => a.id === id);
+          return acc && acc.platform === state.platFilter;
+        });
+        return matchesSearch && matchesPlat;
+      });
+
+      if (state.boardMode === "list") {
+        container.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>${t("thTitle")}</th>
+                  <th>${t("thStatus")}</th>
+                  <th>${t("thAccounts")}</th>
+                  <th>${t("thSchedule")}</th>
+                  <th>${t("thActions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((p) => `
+                  <tr>
+                    <td>
+                      <div style="font-weight:500;">${p.title}</div>
+                      <div style="font-size:12px;color:var(--color-ink-muted);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.baseCaption}</div>
+                    </td>
+                    <td>${statusTagHTML(p.status)}</td>
+                    <td><div class="plat-badges">${platformBadgesHTML(p.targets)}</div></td>
+                    <td class="mono" style="font-size:12px;color:var(--color-ink-muted);">${p.day ? `2026-12-${p.day} ${p.time}` : "—"}</td>
+                    <td>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="mini-action-btn" onclick="openPostInComposer('${p.id}')">${t("btnEdit")}</button>
+                        ${p.status === "scheduled" ? `<button class="mini-action-btn" onclick="unschedulePost('${p.id}')">${t("btnUnschedule")}</button>` : ""}
+                        <button class="mini-action-btn danger" onclick="requestDeletePost('${p.id}')">${t("btnDeleteDraft")}</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      const columns = [
+        { id: "idea", label: t("colIdea"), statuses: ["idea"] },
+        { id: "drafting", label: t("colDrafting"), statuses: ["drafting"] },
+        { id: "ready", label: t("colReady"), statuses: ["ready"] },
+        { id: "scheduled", label: t("colScheduled"), statuses: ["scheduled"] },
+        { id: "published", label: t("colPublished"), statuses: ["posted", "partial_failed", "failed"] }
+      ];
+
+      container.innerHTML = `<div class="kanban-grid">${columns.map((col) => {
+        const items = filtered.filter((p) => col.statuses.includes(p.status));
+        return `
+          <div class="kanban-col" data-col="${col.id}">
+            <div class="kanban-col-head">
+              <span class="kanban-col-title">${col.label}</span>
+              <span class="kanban-count">${items.length}</span>
+            </div>
+            ${items.map((p) => {
+              const media = MEDIA.find((m) => m.id === p.mediaId);
+              const draggable = ["idea", "drafting", "ready"].includes(p.status);
+              return `
+                <article class="post-card" draggable="${draggable}" data-post-id="${p.id}" onclick="openPostInComposer('${p.id}')">
+                  ${media ? `
+                    <div class="post-thumb">
+                      <img src="${media.url}" alt="${p.title}" />
+                      ${media.kind === "video" ? `<span class="media-kind-badge">VIDEO · 00:${media.durationSec}</span>` : ""}
+                    </div>` : ""}
+                  <h3 class="post-card-title">${p.title}</h3>
+                  <p class="post-card-excerpt">${p.baseCaption}</p>
+                  <div class="post-card-meta">
+                    <div class="plat-badges">${platformBadgesHTML(p.targets)}</div>
+                    ${p.day ? `<span class="mono" style="font-size:11px;color:var(--color-ink-muted);">${p.day} Des · ${p.time}</span>` : ""}
+                  </div>
+                  ${["posted", "partial_failed"].includes(p.status) ? `<div>${statusTagHTML(p.status)}</div>` : ""}
+                  <div class="card-quick-actions" onclick="event.stopPropagation()">
+                    ${p.status === "scheduled" ? `<button class="mini-action-btn" onclick="unschedulePost('${p.id}')">${t("btnUnschedule")}</button>` : ""}
+                    <button class="mini-action-btn danger" onclick="requestDeletePost('${p.id}')">${t("btnDeleteDraft")}</button>
+                  </div>
+                </article>`;
+            }).join("")}
+          </div>`;
+      }).join("")}</div>`;
+
+      container.querySelectorAll(".post-card[draggable='true']").forEach((card) => {
+        card.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", card.dataset.postId));
+      });
+      container.querySelectorAll(".kanban-col").forEach((col) => {
+        const targetStatus = col.dataset.col;
+        if (!["idea", "drafting", "ready"].includes(targetStatus)) return;
+        col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("drag-over"); });
+        col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
+        col.addEventListener("drop", (e) => {
+          e.preventDefault();
+          col.classList.remove("drag-over");
+          const pid = e.dataTransfer.getData("text/plain");
+          const p = posts.find((x) => x.id === pid);
+          if (p) {
+            p.status = targetStatus;
+            renderBoard();
+            showToast(t("toastMoved"));
+          }
+        });
+      });
+    }
+
+    function renderCalendar() {
+      const el = document.getElementById("calendarContainer");
+      const dayNames = state.lang === "id"
+        ? ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
+        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      const scheduledPosts = posts.filter((p) => p.day !== null);
+
+      if (state.calMode === "week") {
+        const weekDays = [14, 15, 16, 17, 18, 19, 20];
+        el.innerHTML = `<div class="cal-week-grid">${weekDays.map((d, idx) => {
+          const items = scheduledPosts.filter((p) => p.day === d);
+          return `
+            <div class="cal-week-col">
+              <div class="cal-day-num">
+                <span>${dayNames[idx]} · ${d}</span>
+                ${d === 17 ? `<span class="cal-today-dot">TODAY</span>` : ""}
+              </div>
+              ${items.map((p) => renderCalChip(p)).join("")}
+            </div>`;
+        }).join("")}</div>`;
+        return;
+      }
+
+      const cells = [{ d: 30, muted: true }];
+      for (let d = 1; d <= 31; d++) cells.push({ d, muted: false });
+      while (cells.length < 35) cells.push({ d: cells.length - 31, muted: true });
+
+      el.innerHTML = `
+        <div class="cal-grid">
+          ${dayNames.map((n) => `<div class="cal-head-cell">${n}</div>`).join("")}
+          ${cells.map((c) => {
+            const items = c.muted ? [] : scheduledPosts.filter((p) => p.day === c.d);
+            return `
+              <div class="cal-cell ${c.muted ? "muted-day" : ""}">
+                <div class="cal-day-num">
+                  <span>${c.d}</span>
+                  ${!c.muted && c.d === 17 ? `<span class="cal-today-dot">17</span>` : ""}
+                </div>
+                ${items.map((p) => renderCalChip(p)).join("")}
+              </div>`;
+          }).join("")}
+        </div>`;
+    }
+
+    function renderCalChip(p) {
+      const dotCls = p.status === "posted" ? "dot-green" : p.status === "partial_failed" ? "dot-pink" : "dot-ivory";
+      return `
+        <button class="cal-chip" onclick="openCalendarDetail('${p.id}')">
+          <div class="cal-chip-top">
+            <span>${p.time}</span>
+            <span class="status-dot ${dotCls}"></span>
+          </div>
+          <div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.title}</div>
+          <div class="plat-badges">${platformBadgesHTML(p.targets)}</div>
+        </button>`;
+    }
+
+    function getActivePost() {
+      return posts.find((p) => p.id === state.activePostId) || posts[0];
+    }
+
+    function formatMs(ms) {
+      return `${((ms || 0) / 1000).toFixed(1)}s (${ms || 0} ms)`;
+    }
+
+    function renderComposer() {
+      const p = getActivePost();
+      document.getElementById("compTitle").value = p.title;
+      document.getElementById("unscheduleBtn").style.display = p.status === "scheduled" ? "inline-flex" : "none";
+
+      document.getElementById("accountSelector").innerHTML = ACCOUNTS.map((acc) => {
+        const selected = p.targets.includes(acc.id);
+        return `
+          <button class="account-chip ${selected ? "selected" : ""}" onclick="togglePostAccount('${acc.id}')">
+            ${svgPlatformIcon(acc.platform, 11)}
+            <span>${acc.handle}</span>
+          </button>`;
+      }).join("");
+
+      document.getElementById("composerMediaStrip").innerHTML = MEDIA.map((m) => `
+        <div class="media-mini ${p.mediaId === m.id ? "selected-media" : ""}" onclick="selectPostMedia('${m.id}')" title="${m.name}">
+          <img src="${m.url}" alt="${m.name}" />
+          ${m.kind === "video" ? `<span class="media-kind-badge" style="left:4px;bottom:4px;font-size:9px;">MP4</span>` : ""}
+        </div>
+      `).join("") + `<button class="pill-ghost" style="height:72px;border-radius:12px;padding:0 14px;" onclick="showToast(t('toastUploadDemo'))">+ Upload</button>`;
+
+      if (state.activeOverrideTab !== "base" && !p.targets.includes(state.activeOverrideTab)) {
+        state.activeOverrideTab = "base";
+      }
+      const tabs = [`<button class="override-tab ${state.activeOverrideTab === "base" ? "active" : ""}" onclick="setOverrideTab('base')">Base Draft</button>`];
+      p.targets.forEach((aid) => {
+        const acc = ACCOUNTS.find((a) => a.id === aid);
+        if (acc) {
+          const hasCustom = Boolean(p.overrides && p.overrides[aid] && p.overrides[aid].trim() !== "");
+          tabs.push(`
+            <button class="override-tab ${state.activeOverrideTab === aid ? "active" : ""}" onclick="setOverrideTab('${aid}')">
+              ${svgPlatformIcon(acc.platform, 10)}
+              ${hasCustom ? `<span class="custom-dot" title="Customized"></span>` : ""}
+              <span>${acc.handle}</span>
+            </button>`);
+        }
+      });
+      document.getElementById("overrideTabs").innerHTML = tabs.join("");
+
+      const captionEl = document.getElementById("compCaption");
+      const activeAcc = ACCOUNTS.find((a) => a.id === state.activeOverrideTab);
+      const overrideVal = (p.overrides && p.overrides[state.activeOverrideTab]) || "";
+      captionEl.value = state.activeOverrideTab === "base" ? p.baseCaption : (overrideVal || p.baseCaption);
+      document.getElementById("captionEditorLabel").textContent = state.activeOverrideTab === "base"
+        ? "Base Draft Caption"
+        : `Override · ${activeAcc.handle}`;
+      document.getElementById("resetOverrideBtn").style.display = (state.activeOverrideTab !== "base" && overrideVal) ? "inline-flex" : "none";
+
+      renderPlatformFields(p, activeAcc);
+      updatePreviewAndValidation();
+    }
+
+    function renderPlatformFields(p, acc) {
+      const box = document.getElementById("platformSpecificOptions");
+      if (!acc) { box.innerHTML = ""; return; }
+      const media = MEDIA.find((m) => m.id === p.mediaId);
+      const isVideo = media && media.kind === "video";
+
+      if (acc.platform === "x") {
+        box.innerHTML = `<div class="platform-options-card"><div style="font-size:12px;color:var(--color-ink-muted);">${t("xNote")}</div></div>`;
+      } else if (acc.platform === "instagram") {
+        const formatName = isVideo ? "Reels" : "Single Image";
+        const coverMode = p.igCoverMode || "frame";
+        const offsetMs = p.coverOffsetMs ?? 4000;
+        const customCoverHtml = CUSTOM_COVERS.map((c) => `
+          <div class="media-mini ${(p.igCustomCoverId || "c1") === c.id ? "selected-media" : ""}" onclick="setIgCustomCover('${c.id}')" title="${c.label}">
+            <img src="${c.url}" alt="${c.label}" />
+          </div>`).join("");
+
+        box.innerHTML = `
+          <div class="platform-options-card">
+            <div class="toggle-row">
+              <span>${t("igFormatLabel")}</span>
+              <span class="tag tag-neutral mono">${formatName}</span>
+            </div>
+            ${isVideo ? `
+              <label class="toggle-row">
+                <span>${t("igShareFeed")}</span>
+                <input type="checkbox" ${p.igShareFeed !== false ? "checked" : ""} onchange="getActivePost().igShareFeed = this.checked; state.composerDirty = true;" />
+              </label>
+              <div>
+                <div class="toggle-row" style="margin-bottom:8px;">
+                  <span>${t("igCoverSource")}</span>
+                  <div class="segmented">
+                    <button class="${coverMode === "frame" ? "active" : ""}" onclick="setIgCoverMode('frame')">${t("igCoverFrame")}</button>
+                    <button class="${coverMode === "custom" ? "active" : ""}" onclick="setIgCoverMode('custom')">${t("igCoverCustom")}</button>
+                  </div>
+                </div>
+                ${coverMode === "frame" ? `
+                  <div style="display:grid;gap:6px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-ink-muted);">
+                      <span>${t("coverFrameLabel")}</span>
+                      <span class="mono">thumb_offset: ${formatMs(offsetMs)}</span>
+                    </div>
+                    <input class="scrubber-range" type="range" min="0" max="24000" step="500" value="${offsetMs}" oninput="updateCoverOffset('ig', this.value)" />
+                  </div>` : `
+                  <div class="media-strip">
+                    ${customCoverHtml}
+                    <button class="pill-ghost" style="height:72px;border-radius:12px;padding:0 12px;" onclick="showToast(t('toastUploadDemo'))">+ Cover</button>
+                  </div>`}
+              </div>` : ""}
+            <div>
+              <label class="field-label">${t("igAltText")}</label>
+              <input class="input-box" type="text" value="${p.igAltText || ""}" oninput="getActivePost().igAltText = this.value; state.composerDirty = true;" />
+            </div>
+          </div>`;
+      } else if (acc.platform === "tiktok") {
+        const mode = p.ttMode || "inbox_draft";
+        const ttOffset = p.ttCoverOffsetMs ?? 3200;
+        box.innerHTML = `
+          <div class="platform-options-card">
+            <div class="toggle-row">
+              <span>${t("ttMode")}</span>
+              <div class="segmented">
+                <button class="${mode === "inbox_draft" ? "active" : ""}" onclick="setTikTokMode('inbox_draft')">${t("ttInbox")}</button>
+                <button class="${mode === "direct_post" ? "active" : ""}" onclick="setTikTokMode('direct_post')">${t("ttDirect")}</button>
+              </div>
+            </div>
+            <div style="display:grid;gap:6px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-ink-muted);">
+                <span>${t("coverFrameLabel")}</span>
+                <span class="mono">video_cover_timestamp_ms: ${formatMs(ttOffset)}</span>
+              </div>
+              <input class="scrubber-range" type="range" min="0" max="24000" step="500" value="${ttOffset}" oninput="updateCoverOffset('tt', this.value)" />
+            </div>
+            <div>
+              <label class="field-label">${t("ttPrivacy")}</label>
+              <select class="select-box" onchange="getActivePost().ttPrivacy = this.value; state.composerDirty = true;">
+                <option value="PUBLIC_TO_EVERYONE" ${p.ttPrivacy === "PUBLIC_TO_EVERYONE" ? "selected" : ""}>Public to Everyone</option>
+                <option value="MUTUAL_FOLLOW_FRIENDS" ${p.ttPrivacy === "MUTUAL_FOLLOW_FRIENDS" ? "selected" : ""}>Mutual Friends</option>
+                <option value="SELF_ONLY" ${p.ttPrivacy === "SELF_ONLY" ? "selected" : ""}>Self Only (Private)</option>
+              </select>
+            </div>
+            <div class="toggle-row">
+              <span>${t("ttInteractions")}</span>
+              <div style="display:flex;gap:12px;font-size:12px;">
+                <label><input type="checkbox" ${p.ttComment !== false ? "checked" : ""} /> Comment</label>
+                <label><input type="checkbox" ${p.ttDuet !== false ? "checked" : ""} /> Duet</label>
+                <label><input type="checkbox" ${p.ttStitch ? "checked" : ""} /> Stitch</label>
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+
+    function updatePreviewAndValidation() {
+      const p = getActivePost();
+      const activeAcc = ACCOUNTS.find((a) => a.id === state.activeOverrideTab) || ACCOUNTS.find((a) => a.id === p.targets[0]) || ACCOUNTS[1];
+      const maxChars = activeAcc && activeAcc.platform === "x" ? 280 : 2200;
+      const shownText = (p.overrides && p.overrides[activeAcc?.id]) ? p.overrides[activeAcc.id] : p.baseCaption;
+
+      const counterEl = document.getElementById("charCounter");
+      const currentText = document.getElementById("compCaption").value;
+      counterEl.textContent = `${currentText.length} / ${maxChars}`;
+      counterEl.style.color = currentText.length > maxChars ? "var(--color-status-pink)" : "var(--color-ink-muted)";
+
+      document.getElementById("previewAccountName").textContent = activeAcc ? activeAcc.handle : "@kopikuy.id";
+      document.getElementById("previewPlatformMeta").textContent = `${activeAcc ? activeAcc.platform.toUpperCase() : "IG"} · ${state.previewRatio.replace("/", ":")}`;
+      document.getElementById("previewRatioBadge").textContent = state.previewRatio.replace("/", ":");
+
+      const mediaBox = document.getElementById("previewMediaBox");
+      mediaBox.style.aspectRatio = state.previewRatio;
+      const media = MEDIA.find((m) => m.id === p.mediaId);
+      let displayUrl = media ? media.url : null;
+      let coverBadge = "";
+
+      if (media && media.kind === "video") {
+        if (activeAcc && activeAcc.platform === "instagram" && p.igCoverMode === "custom") {
+          const custom = CUSTOM_COVERS.find((c) => c.id === (p.igCustomCoverId || "c1"));
+          if (custom) displayUrl = custom.url;
+          coverBadge = "CUSTOM COVER";
+        } else if (activeAcc && activeAcc.platform === "tiktok") {
+          coverBadge = `FRAME · ${((p.ttCoverOffsetMs ?? 3200) / 1000).toFixed(1)}s`;
+        } else if (activeAcc && activeAcc.platform === "instagram") {
+          coverBadge = `FRAME · ${((p.coverOffsetMs ?? 4000) / 1000).toFixed(1)}s`;
+        } else {
+          coverBadge = `VIDEO · 00:${media.durationSec}`;
+        }
+      }
+
+      mediaBox.innerHTML = displayUrl
+        ? `<img src="${displayUrl}" alt="Preview" />${coverBadge ? `<span class="cover-stamp-overlay">${coverBadge}</span>` : ""}`
+        : `<div style="padding:40px;text-align:center;color:var(--color-ink-muted);font-size:12px;">No media</div>`;
+
+      document.getElementById("previewCaptionText").textContent = shownText;
+      document.getElementById("seeMoreMarker").style.display = shownText.length > 125 ? "block" : "none";
+
+      let hasError = p.targets.length === 0;
+      const rows = p.targets.map((aid) => {
+        const acc = ACCOUNTS.find((a) => a.id === aid);
+        const cap = (p.overrides && p.overrides[aid]) ? p.overrides[aid] : p.baseCaption;
+        let issue = null;
+        if (acc.platform === "x" && cap.length > 280) issue = `${t("validOver280")} (${cap.length}/280)`;
+        if ((acc.platform === "instagram" || acc.platform === "tiktok") && !p.mediaId) issue = t("validNeedMedia");
+        if (issue) hasError = true;
+        return `
+          <div class="validation-item">
+            <span style="display:inline-flex;align-items:center;gap:6px;">${svgPlatformIcon(acc.platform, 11)} <strong>${acc.handle}</strong></span>
+            <span class="tag ${issue ? "tag-pink" : "tag-green"}">${issue || t("validOk")}</span>
+          </div>`;
+      }).join("");
+      document.getElementById("validationList").innerHTML = rows;
+      document.getElementById("scheduleBtn").disabled = hasError;
+    }
+
+    function renderMediaLibrary() {
+      document.getElementById("mediaLibraryGrid").innerHTML = MEDIA.map((m) => `
+        <article class="post-card" style="cursor:default;">
+          <div class="post-thumb">
+            <img src="${m.url}" alt="${m.name}" />
+            ${m.kind === "video" ? `<span class="media-kind-badge">VIDEO · 00:${m.durationSec}</span>` : ""}
+          </div>
+          <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
+          <div class="mono" style="font-size:11px;color:var(--color-ink-muted);">${m.dim} · ${m.size}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <span class="tag ${m.locked ? "tag-amber" : "tag-neutral"}">${m.locked ? t("mediaInUse") : t("mediaFree")}</span>
+            <button class="pill-ghost pill-danger" style="height:26px;font-size:11px;padding:0 10px;" ${m.locked ? "disabled" : ""} onclick="requestDeleteMedia('${m.id}')">${t("btnDeleteAsset")}</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function requestDeleteMedia(mid) {
+      const m = MEDIA.find((x) => x.id === mid);
+      if (!m || m.locked) return;
+      openConfirm(t("confirmDeleteAssetTitle"), `${m.name} — ${t("confirmDeleteAssetBody")}`, () => {
+        MEDIA = MEDIA.filter((x) => x.id !== mid);
+        renderMediaLibrary();
+        showToast(t("toastAssetDeleted"));
+      });
+    }
+
+    function renderSettings() {
+      document.getElementById("settingsContainer").innerHTML = `
+        <div class="panel-box">
+          <strong style="font-size:15px;">Connected Social Accounts (Multi-Account)</strong>
+          <div style="display:grid;gap:10px;margin-top:14px;">
+            ${ACCOUNTS.map((a) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--color-hairline-soft);">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${svgPlatformIcon(a.platform, 14)}
+                  <div>
+                    <div style="font-weight:500;">${a.handle}</div>
+                    <div class="mono" style="font-size:11px;color:var(--color-ink-muted);">${a.platform.toUpperCase()}</div>
+                  </div>
+                </div>
+                <span class="tag ${a.health === "active" ? "tag-green" : "tag-amber"}">${a.health === "active" ? "Active" : t("tokenExpiring")}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="panel-box">
+          <strong style="font-size:15px;">Alert Webhooks & Team</strong>
+          <div style="display:grid;gap:10px;margin-top:14px;font-size:13px;color:var(--color-ink-soft);">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--color-hairline-soft);"><span>Telegram Bot Alert</span><span class="tag tag-green">Configured</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--color-hairline-soft);"><span>Discord Webhook</span><span class="tag tag-green">Configured</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--color-hairline-soft);"><span>Invite Link (48h)</span><span class="mono" style="font-size:11px;color:var(--color-ink-muted);">Owner & Member (2 active)</span></div>
+          </div>
+        </div>`;
+    }
+
+    window.openPostInComposer = (pid) => {
+      state.activePostId = pid;
+      state.activeOverrideTab = "base";
+      state.composerDirty = false;
+      switchView("composer");
+    };
+
+    window.togglePostAccount = (aid) => {
+      const p = getActivePost();
+      p.targets = p.targets.includes(aid) ? p.targets.filter((x) => x !== aid) : [...p.targets, aid];
+      state.composerDirty = true;
+      renderComposer();
+    };
+
+    window.selectPostMedia = (mid) => { getActivePost().mediaId = mid; state.composerDirty = true; renderComposer(); };
+    window.setOverrideTab = (tab) => { state.activeOverrideTab = tab; renderComposer(); };
+    window.setTikTokMode = (mode) => { getActivePost().ttMode = mode; state.composerDirty = true; renderComposer(); };
+    window.setIgCoverMode = (mode) => { getActivePost().igCoverMode = mode; state.composerDirty = true; renderComposer(); };
+    window.setIgCustomCover = (cid) => { getActivePost().igCustomCoverId = cid; state.composerDirty = true; renderComposer(); };
+
+    window.updateCoverOffset = (plat, val) => {
+      const p = getActivePost();
+      const num = parseInt(val, 10) || 0;
+      if (plat === "ig") p.coverOffsetMs = num;
+      else p.ttCoverOffsetMs = num;
+      state.composerDirty = true;
+      renderPlatformFields(p, ACCOUNTS.find((a) => a.id === state.activeOverrideTab));
+      updatePreviewAndValidation();
+    };
+
+    window.openCalendarDetail = (pid) => {
+      const p = posts.find((x) => x.id === pid);
+      if (!p) return;
+      state.drawerPostId = pid;
+      document.getElementById("notifPopover").classList.remove("open");
+      document.getElementById("drawerStatusTag").textContent = p.status;
+      document.getElementById("drawerTitle").textContent = p.title;
+      document.getElementById("drawerTime").textContent = p.day ? `2026-12-${p.day} · ${p.time} WIB` : "Unscheduled";
+      const rows = (p.targetResults || p.targets.map((id) => ({ accountId: id, status: p.status === "posted" ? "posted" : "scheduled", note: "Menunggu jadwal eksekusi" }))).map((r) => {
+        const acc = ACCOUNTS.find((a) => a.id === r.accountId);
+        const cls = r.status === "posted" ? "tag-green" : r.status === "failed" ? "tag-pink" : "tag-amber";
+        return `
+          <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--color-hairline-soft);background:var(--color-surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong>${acc ? acc.handle : r.accountId}</strong>
+              <span class="tag ${cls}">${r.status}</span>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--color-ink-muted);word-break:break-all;">${r.note}</div>
+          </div>`;
+      }).join("");
+      document.getElementById("drawerTargets").innerHTML = rows;
+      document.getElementById("drawerRetryBtn").style.display = p.status === "partial_failed" ? "inline-flex" : "none";
+      document.getElementById("drawerUnscheduleBtn").style.display = p.status === "scheduled" ? "inline-flex" : "none";
+      document.getElementById("detailDrawerBackdrop").classList.add("open");
+    };
+
+    function switchView(viewName) {
+      state.view = viewName;
+      document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+      document.querySelectorAll(".view-panel").forEach((p) => p.classList.toggle("active", p.id === `view-${viewName}`));
+      document.getElementById("sidebar").classList.remove("mobile-open");
+      if (viewName === "board") renderBoard();
+      if (viewName === "calendar") renderCalendar();
+      if (viewName === "composer") renderComposer();
+      if (viewName === "media") renderMediaLibrary();
+      if (viewName === "settings") renderSettings();
+    }
+
+    document.querySelectorAll(".nav-item").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
+
+    document.getElementById("newDraftBtn").addEventListener("click", () => {
+      const id = "p" + Date.now();
+      posts.unshift({ id, title: "Draf Baru", status: "drafting", day: null, time: null, mediaId: "m1", baseCaption: "", targets: ["a2"] });
+      window.openPostInComposer(id);
+    });
+
+    document.getElementById("collapseBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("collapsed"));
+    document.getElementById("mobileMenuBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("mobile-open"));
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeIconWrap").innerHTML = state.theme === "dark"
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+      applyTranslations();
+    });
+
+    document.getElementById("langBtn").addEventListener("click", () => {
+      state.lang = state.lang === "id" ? "en" : "id";
+      applyTranslations();
+      switchView(state.view);
+    });
+
+    document.getElementById("notifBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("notifPopover").classList.toggle("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".notif-wrap")) document.getElementById("notifPopover").classList.remove("open");
+    });
+
+    document.querySelectorAll("#boardModeToggle button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#boardModeToggle button").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.boardMode = b.dataset.mode;
+        renderBoard();
+      });
+    });
+
+    document.querySelectorAll("#platformFilters button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#platformFilters button").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.platFilter = b.dataset.plat;
+        renderBoard();
+      });
+    });
+
+    document.getElementById("boardSearch").addEventListener("input", (e) => { state.search = e.target.value; renderBoard(); });
+
+    document.querySelectorAll("#calModeToggle button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#calModeToggle button").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.calMode = b.dataset.cal;
+        renderCalendar();
+      });
+    });
+
+    document.getElementById("compTitle").addEventListener("input", (e) => {
+      getActivePost().title = e.target.value;
+      state.composerDirty = true;
+    });
+
+    document.getElementById("compCaption").addEventListener("input", (e) => {
+      const p = getActivePost();
+      if (state.activeOverrideTab === "base") p.baseCaption = e.target.value;
+      else {
+        p.overrides = p.overrides || {};
+        p.overrides[state.activeOverrideTab] = e.target.value;
+      }
+      state.composerDirty = true;
+      updatePreviewAndValidation();
+    });
+
+    document.getElementById("resetOverrideBtn").addEventListener("click", () => {
+      const p = getActivePost();
+      if (p.overrides && state.activeOverrideTab !== "base") {
+        delete p.overrides[state.activeOverrideTab];
+        renderComposer();
+        showToast(t("toastResetBase"));
+      }
+    });
+
+    document.querySelectorAll("#ratioToggle button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#ratioToggle button").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.previewRatio = b.dataset.ratio;
+        updatePreviewAndValidation();
+      });
+    });
+
+    document.querySelectorAll("#composerMobileTabs button").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#composerMobileTabs button").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        const isEditor = b.dataset.pane === "editor";
+        document.getElementById("composerEditorPane").classList.toggle("composer-pane-hidden", !isEditor);
+        document.getElementById("composerPreviewPane").classList.toggle("composer-pane-hidden", isEditor);
+      });
+    });
+
+    document.getElementById("cancelComposerBtn").addEventListener("click", () => {
+      if (!state.composerDirty) return switchView("board");
+      openConfirm(t("confirmDiscardTitle"), t("confirmDiscardBody"), () => {
+        state.composerDirty = false;
+        switchView("board");
+      });
+    });
+
+    document.getElementById("duplicateBtn").addEventListener("click", () => {
+      const src = getActivePost();
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = "p" + Date.now();
+      copy.title = src.title + " (Copy)";
+      copy.status = "drafting";
+      copy.day = null;
+      posts.unshift(copy);
+      state.activePostId = copy.id;
+      state.composerDirty = false;
+      renderComposer();
+      showToast(t("toastDuplicated"));
+    });
+
+    document.getElementById("deletePostBtn").addEventListener("click", () => requestDeletePost(state.activePostId));
+    document.getElementById("unscheduleBtn").addEventListener("click", () => unschedulePost(state.activePostId));
+    document.getElementById("saveDraftBtn").addEventListener("click", () => { getActivePost().status = "ready"; state.composerDirty = false; renderComposer(); showToast(t("toastSaved")); });
+    document.getElementById("publishNowBtn").addEventListener("click", () => {
+      const p = getActivePost(); p.status = "scheduled"; p.day = 17; p.time = "16:30"; state.composerDirty = false; renderComposer(); showToast(t("toastPublishedNow"));
+    });
+    document.getElementById("scheduleBtn").addEventListener("click", () => {
+      const p = getActivePost(); p.status = "scheduled"; p.day = 19; p.time = "12:00"; state.composerDirty = false; renderComposer(); showToast(t("toastScheduled"));
+    });
+
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => document.getElementById("detailDrawerBackdrop").classList.remove("open"));
+    document.getElementById("detailDrawerBackdrop").addEventListener("click", (e) => { if (e.target.id === "detailDrawerBackdrop") e.target.classList.remove("open"); });
+    document.getElementById("drawerDeleteBtn").addEventListener("click", () => requestDeletePost(state.drawerPostId));
+    document.getElementById("drawerUnscheduleBtn").addEventListener("click", () => {
+      unschedulePost(state.drawerPostId);
+      document.getElementById("detailDrawerBackdrop").classList.remove("open");
+    });
+    document.getElementById("drawerRetryBtn").addEventListener("click", () => {
+      const p = posts.find((x) => x.id === state.drawerPostId);
+      if (p) {
+        p.status = "scheduled";
+        if (p.targetResults) p.targetResults.forEach((r) => { if (r.status === "failed") r.status = "scheduled"; });
+        document.getElementById("detailDrawerBackdrop").classList.remove("open");
+        renderCalendar();
+        showToast(t("toastRetried"));
+      }
+    });
+    document.getElementById("drawerOpenComposerBtn").addEventListener("click", () => {
+      document.getElementById("detailDrawerBackdrop").classList.remove("open");
+      window.openPostInComposer(state.drawerPostId);
+    });
+
+    document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+    document.getElementById("confirmOkBtn").addEventListener("click", () => {
+      const fn = confirmAction;
+      closeConfirm();
+      if (fn) fn();
+    });
+    document.getElementById("confirmBackdrop").addEventListener("click", (e) => { if (e.target.id === "confirmBackdrop") closeConfirm(); });
+
+    applyTranslations();
+    renderBoard();
+  </script>
+</body>
+</html>
