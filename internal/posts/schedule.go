@@ -14,6 +14,9 @@ import (
 
 // RollupPostStatusTx recomputes posts.status deterministically inside a DB transaction.
 func RollupPostStatusTx(ctx context.Context, tx pgx.Tx, postID string) (string, error) {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM posts WHERE id = $1 FOR UPDATE`, postID); err != nil {
+		return "", err
+	}
 	rows, err := tx.Query(ctx, `SELECT status FROM post_targets WHERE post_id = $1`, postID)
 	if err != nil {
 		return "", err
