@@ -58,6 +58,29 @@ func TestDetectMediaMIME(t *testing.T) {
 	if _, _, _, ok := DetectMediaMIME([]byte("MZ\x90\x00not-a-media-file")); ok {
 		t.Fatalf("expected non-media file to be rejected")
 	}
+
+	// Leading 'free' box before 'ftyp' (offset 8 -> 'free', then 'ftyp' + 'isom')
+	prefixedMP4 := make([]byte, 40)
+	prefixedMP4[3] = 8
+	copy(prefixedMP4[4:8], "free")
+	prefixedMP4[11] = 24
+	copy(prefixedMP4[12:16], "ftyp")
+	copy(prefixedMP4[16:20], "isom")
+	if mime, kind, ext, ok := DetectMediaMIME(prefixedMP4); !ok || mime != "video/mp4" || kind != "video" || ext != ".mp4" {
+		t.Fatalf("expected MP4 with leading free box to pass, got %s %s %s ok=%v", mime, kind, ext, ok)
+	}
+
+	// Direct 'wide'/'moov' QuickTime/MP4 atom without leading 'ftyp'
+	moovMP4 := make([]byte, 24)
+	moovMP4[3] = 24
+	copy(moovMP4[4:8], "moov")
+	if mime, kind, ext, ok := DetectMediaMIME(moovMP4); !ok || mime != "video/mp4" || kind != "video" || ext != ".mp4" {
+		t.Fatalf("expected MP4 starting with moov atom to pass, got %s %s %s ok=%v", mime, kind, ext, ok)
+	}
+
+	if hint := SniffSignatureHint([]byte{0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42, 0x86, 0x81}); hint != "matroska/webm" {
+		t.Fatalf("expected matroska/webm hint, got %q", hint)
+	}
 }
 
 func TestMediaUploadListAndThreePointDeleteLock(t *testing.T) {

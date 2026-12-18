@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -133,7 +134,9 @@ func (s *Service) UploadStream(
 
 	mimeType, kind, ext, ok := DetectMediaMIME(head)
 	if !ok {
-		return nil, auth.NewError(http.StatusUnsupportedMediaType, "MEDIA_UNSUPPORTED_MIME", "Unsupported media format; allowed JPG, PNG, WebP, MP4, MOV", nil)
+		hint := SniffSignatureHint(head)
+		log.Printf("media upload rejected: file=%q hint=%s", sanitizeFilename(originalFilename), hint)
+		return nil, auth.NewError(http.StatusUnsupportedMediaType, "MEDIA_UNSUPPORTED_MIME", "Unsupported media format; allowed JPG, PNG, WebP, MP4, MOV", map[string]any{"detected_format": hint})
 	}
 	if purpose == "cover" && kind != "image" {
 		return nil, auth.NewError(http.StatusUnprocessableEntity, "VALIDATION_INVALID_OPTION", "Reels custom cover must be an image", nil)
