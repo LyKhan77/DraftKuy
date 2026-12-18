@@ -106,6 +106,7 @@ func main() {
 			adapters["tiktok"] = tiktokpub.New(tiktokpub.Config{
 				ClientKey:    cfg.TikTokClientKey,
 				ClientSecret: cfg.TikTokClientSecret,
+				Store:        store,
 			})
 			oauthConfigured["tiktok"] = true
 		}

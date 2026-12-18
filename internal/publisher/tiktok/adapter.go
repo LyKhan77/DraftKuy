@@ -13,7 +13,13 @@ import (
 
 	"github.com/draftkuy/draftkuy/internal/accounts"
 	"github.com/draftkuy/draftkuy/internal/publisher"
+	"github.com/draftkuy/draftkuy/internal/storage"
 	"github.com/draftkuy/draftkuy/internal/validator"
+)
+
+const (
+	ttMaxSingleChunkBytes = 64 << 20 // 64 MiB single-chunk upload threshold
+	ttMultiChunkBytes     = 10 << 20 // 10 MiB chunk size (within TikTok 5 MB–64 MB limit)
 )
 
 type Config struct {
@@ -22,6 +28,7 @@ type Config struct {
 	AuthBaseURL  string
 	APIBaseURL   string
 	HTTPClient   *http.Client
+	Store        storage.StorageProvider
 	PollInterval time.Duration
 }
 
@@ -49,26 +56,23 @@ func New(cfg Config) *Adapter {
 
 func (a *Adapter) Platform() string { return "tiktok" }
 
-func (a *Adapter) BuildAuthURL(state, codeChallenge, redirectURI string) string {
+func (a *Adapter) BuildAuthURL(state, _ string, redirectURI string) string {
 	v := url.Values{}
 	v.Set("client_key", a.cfg.ClientKey)
 	v.Set("response_type", "code")
 	v.Set("scope", "user.info.basic,video.upload,video.publish")
 	v.Set("redirect_uri", redirectURI)
 	v.Set("state", state)
-	v.Set("code_challenge", codeChallenge)
-	v.Set("code_challenge_method", "S256")
 	return a.cfg.AuthBaseURL + "/v2/auth/authorize/?" + v.Encode()
 }
 
-func (a *Adapter) ExchangeCode(ctx context.Context, code, codeVerifier, redirectURI string) (publisher.TokenSet, publisher.AccountProfile, error) {
+func (a *Adapter) ExchangeCode(ctx context.Context, code, _ string, redirectURI string) (publisher.TokenSet, publisher.AccountProfile, error) {
 	form := url.Values{}
 	form.Set("client_key", a.cfg.ClientKey)
 	form.Set("client_secret", a.cfg.ClientSecret)
 	form.Set("code", code)
 	form.Set("grant_type", "authorization_code")
 	form.Set("redirect_uri", redirectURI)
-	form.Set("code_verifier", codeVerifier)
 
 	toks, err := a.postToken(ctx, form)
 	if err != nil {
@@ -76,7 +80,7 @@ func (a *Adapter) ExchangeCode(ctx context.Context, code, codeVerifier, redirect
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		a.cfg.APIBaseURL+"/v2/user/info/?fields=open_id,avatar_url,display_name,username", nil)
+		a.cfg.APIBaseURL+"/v2/user/info/?fields=open_id,avatar_url,display_name", nil)
 	if err != nil {
 		return publisher.TokenSet{}, publisher.AccountProfile{}, err
 	}
@@ -140,12 +144,28 @@ func (a *Adapter) postToken(ctx context.Context, form url.Values) (publisher.Tok
 		return publisher.TokenSet{}, classifyHTTPError(resp.StatusCode, "TIKTOK_OAUTH_ERROR", string(body))
 	}
 	var tr struct {
-		AccessToken  string `json:"access_token"`
-		RefreshToken string `json:"refresh_token"`
-		ExpiresIn    int    `json:"expires_in"`
+		AccessToken      string `json:"access_token"`
+		RefreshToken     string `json:"refresh_token"`
+		ExpiresIn        int    `json:"expires_in"`
+		Error            string `json:"error"`
+		ErrorDescription string `json:"error_description"`
 	}
 	if err := json.Unmarshal(body, &tr); err != nil {
 		return publisher.TokenSet{}, err
+	}
+	if tr.Error != "" || tr.AccessToken == "" {
+		msg := strings.TrimSpace(tr.ErrorDescription)
+		if msg == "" {
+			msg = strings.TrimSpace(tr.Error)
+		}
+		if msg == "" {
+			msg = "Missing access_token in TikTok OAuth response"
+		}
+		return publisher.TokenSet{}, &publisher.PermanentError{
+			HTTPStatus: resp.StatusCode,
+			Code:       "TIKTOK_OAUTH_ERROR",
+			Message:    msg,
+		}
 	}
 	var exp *time.Time
 	if tr.ExpiresIn > 0 {
@@ -196,7 +216,51 @@ func (a *Adapter) Publish(ctx context.Context, accessToken string, account accou
 		}
 	}
 
-	videoURL := req.Media[0].PreviewURL
+	var videoData []byte
+	var chunkSize int64
+	var totalChunks int
+	useFileUpload := a.cfg.Store != nil && req.Media[0].StorageKey != ""
+
+	var sourceInfo map[string]any
+	if useFileUpload {
+		rc, _, err := a.cfg.Store.Open(ctx, req.Media[0].StorageKey)
+		if err != nil {
+			return publisher.PublishResult{}, &publisher.PermanentError{
+				HTTPStatus: http.StatusBadRequest,
+				Code:       "MEDIA_UNAVAILABLE",
+				Message:    "Failed to open stored media file for TikTok upload",
+			}
+		}
+		videoData, err = io.ReadAll(rc)
+		_ = rc.Close()
+		if err != nil || len(videoData) == 0 {
+			return publisher.PublishResult{}, &publisher.PermanentError{
+				HTTPStatus: http.StatusBadRequest,
+				Code:       "MEDIA_UNAVAILABLE",
+				Message:    "Media asset content unavailable or empty",
+			}
+		}
+		totalBytes := int64(len(videoData))
+		if totalBytes <= ttMaxSingleChunkBytes {
+			chunkSize = totalBytes
+			totalChunks = 1
+		} else {
+			chunkSize = ttMultiChunkBytes
+			totalChunks = int(totalBytes / chunkSize)
+		}
+		sourceInfo = map[string]any{
+			"source":            "FILE_UPLOAD",
+			"video_size":        totalBytes,
+			"chunk_size":        chunkSize,
+			"total_chunk_count": totalChunks,
+		}
+	} else {
+		sourceInfo = map[string]any{
+			"source":    "PULL_FROM_URL",
+			"video_url": req.Media[0].PreviewURL,
+		}
+	}
+
 	var endpoint string
 	var initPayload map[string]any
 
@@ -218,18 +282,12 @@ func (a *Adapter) Publish(ctx context.Context, accessToken string, account accou
 				"disable_stitch":           !opts.AllowStitch,
 				"video_cover_timestamp_ms": opts.VideoCoverTimestampMS,
 			},
-			"source_info": map[string]any{
-				"source":    "PULL_FROM_URL",
-				"video_url": videoURL,
-			},
+			"source_info": sourceInfo,
 		}
 	} else {
 		endpoint = a.cfg.APIBaseURL + "/v2/post/publish/inbox/video/init/"
 		initPayload = map[string]any{
-			"source_info": map[string]any{
-				"source":    "PULL_FROM_URL",
-				"video_url": videoURL,
-			},
+			"source_info": sourceInfo,
 		}
 	}
 
@@ -251,6 +309,7 @@ func (a *Adapter) Publish(ctx context.Context, accessToken string, account accou
 	var initResp struct {
 		Data struct {
 			PublishID string `json:"publish_id"`
+			UploadURL string `json:"upload_url"`
 		} `json:"data"`
 		Error struct {
 			Code    string `json:"code"`
@@ -265,6 +324,15 @@ func (a *Adapter) Publish(ctx context.Context, accessToken string, account accou
 	}
 	if initResp.Data.PublishID == "" {
 		return publisher.PublishResult{}, &publisher.PermanentError{Code: "TIKTOK_INIT_ERROR", Message: "Missing publish_id"}
+	}
+
+	if useFileUpload {
+		if strings.TrimSpace(initResp.Data.UploadURL) == "" {
+			return publisher.PublishResult{}, &publisher.PermanentError{Code: "TIKTOK_INIT_ERROR", Message: "Missing upload_url from TikTok FILE_UPLOAD init"}
+		}
+		if err := a.uploadChunks(ctx, initResp.Data.UploadURL, req.Media[0].MimeType, videoData, chunkSize, totalChunks); err != nil {
+			return publisher.PublishResult{}, err
+		}
 	}
 
 	postID, err := a.pollStatus(ctx, accessToken, initResp.Data.PublishID)
@@ -282,6 +350,37 @@ func (a *Adapter) Publish(ctx context.Context, accessToken string, account accou
 		RemotePostID:  postID,
 		RemotePostURL: fmt.Sprintf("https://www.tiktok.com/@%s", handle),
 	}, nil
+}
+
+func (a *Adapter) uploadChunks(ctx context.Context, uploadURL, mimeType string, data []byte, chunkSize int64, totalChunks int) error {
+	ct := strings.TrimSpace(mimeType)
+	if ct == "" {
+		ct = "video/mp4"
+	}
+	totalBytes := int64(len(data))
+	for i := 0; i < totalChunks; i++ {
+		start := int64(i) * chunkSize
+		end := start + chunkSize
+		if i == totalChunks-1 {
+			end = totalBytes
+		}
+		chunk := data[start:end]
+		putReq, err := http.NewRequestWithContext(ctx, http.MethodPut, uploadURL, bytes.NewReader(chunk))
+		if err != nil {
+			return err
+		}
+		putReq.ContentLength = int64(len(chunk))
+		putReq.Header.Set("Content-Type", ct)
+		putReq.Header.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end-1, totalBytes))
+		resp, respBody, err := a.doHTTP(putReq)
+		if err != nil {
+			return err
+		}
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			return classifyHTTPError(resp.StatusCode, "TIKTOK_UPLOAD_ERROR", string(respBody))
+		}
+	}
+	return nil
 }
 
 func (a *Adapter) queryCreatorInfo(ctx context.Context, accessToken string) error {
