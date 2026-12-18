@@ -6,3 +6,6 @@ web/dist/*
 !web/dist/index.html
 data/
 .DS_Store
+TODO.md
+docs/plans/
+docs/superpowers/plans/

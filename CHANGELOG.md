@@ -11,6 +11,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan [S
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-18
+
+### Added
+- Panduan onboarding kontributor & agen di `AGENTS.md` serta pengecualian `TODO.md` dan berkas rencana (`docs/plans/`, `docs/superpowers/plans/`) di `.gitignore`.
+- Dukungan `FILE_UPLOAD` chunked `PUT` langsung dari local storage pada adapter live TikTok (`internal/publisher/tiktok/adapter.go`, `cmd/server/main.go`) sehingga publish video TikTok lokal berjalan tanpa S3/R2 maupun verifikasi domain DNS, lengkap dengan unit test `TestTikTokAdapterFileUploadLocalStore`.
+
+### Fixed
+- Memperbaiki deteksi *magic bytes* MP4 ISO BMFF (`internal/media/sniff.go`, `internal/media/service.go`) agar file `.mp4` dengan box awal `free`/`skip`/`wide`/`uuid`/`moov`/`mdat` (termasuk ukuran 64-bit) diterima, disertai logging hint format yang ditolak (`SniffSignatureHint`).
+- Memperbaiki bug upload media di halaman Buat Draft Baru (`web/src/pages/ComposerPage.tsx`) dan custom cover (`web/src/components/VideoCoverScrubber.tsx`) dengan men-snapshot `File` sebelum `e.target.value = ""` mengosongkan live `FileList` saat `await probeVideoMetadata(...)`, serta menambah guard `file instanceof Blob` di `web/src/lib/api.ts`.
+- Menyesuaikan adapter live TikTok dengan spesifikasi Web Login Kit v2 (menghapus parameter PKCE Base64URL pada Web OAuth dan membatasi `/v2/user/info/` ke field `user.info.basic`: `open_id,avatar_url,display_name`, plus validasi field `error` pada respons token).
+
 ## [1.0.1] - 2026-12-18
 
 ### Fixed
