@@ -166,13 +166,13 @@ export function ComposerPage() {
     return JSON.stringify(state.options) !== JSON.stringify(defaultOptions(acc.platform));
   };
 
-  const handleUploadNew = async (files: FileList | null) => {
-    if (!files || !files[0]) return;
+  const handleUploadNew = async (file: File | null | undefined) => {
+    if (!file) return;
     setError("");
     setUploadPct(0);
     try {
-      const meta = await probeVideoMetadata(files[0]);
-      const { promise } = uploadMediaWithProgress<MediaAsset>(files[0], { purpose: "library", ...meta }, setUploadPct);
+      const meta = await probeVideoMetadata(file);
+      const { promise } = uploadMediaWithProgress<MediaAsset>(file, { purpose: "library", ...meta }, setUploadPct);
       const asset = await promise;
       setUploadedAssets((prev) => ({ ...prev, [asset.id]: asset }));
       setBaseMediaIDs((prev) => [...prev, asset.id]);
@@ -648,7 +648,11 @@ export function ComposerPage() {
                         type="file"
                         accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
                         className="hidden"
-                        onChange={(e) => { void handleUploadNew(e.target.files); e.target.value = ""; }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          void handleUploadNew(file);
+                        }}
                       />
                       <button type="button" onClick={() => setPickerOpenFor("base")} className="h-8 px-3.5 rounded-full text-xs inline-flex items-center gap-1.5 cursor-pointer" style={{ border: "1px solid var(--color-hairline)" }}>
                         <FolderOpen size={13} />

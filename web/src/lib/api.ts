@@ -84,6 +84,10 @@ export function uploadMediaWithProgress<T = unknown>(
 ): { promise: Promise<T>; abort: () => void } {
   const xhr = new XMLHttpRequest();
   const promise = new Promise<T>((resolve, reject) => {
+    if (!(file instanceof Blob)) {
+      reject(new ApiError(400, "UNSUPPORTED_MEDIA", "No file selected"));
+      return;
+    }
     const fd = new FormData();
     fd.append("purpose", opts.purpose || "library");
     if (opts.width) fd.append("width", String(opts.width));

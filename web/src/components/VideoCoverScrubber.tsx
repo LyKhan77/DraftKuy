@@ -46,12 +46,12 @@ export function VideoCoverScrubber({
     }
   };
 
-  const handleUploadCustomCover = async (files: FileList | null) => {
-    if (!files || !files[0] || !onUploadedCustomCover) return;
+  const handleUploadCustomCover = async (file: File | null | undefined) => {
+    if (!file || !onUploadedCustomCover) return;
     setCoverErr("");
     setUploadPct(0);
     try {
-      const { promise } = uploadMediaWithProgress<MediaAsset>(files[0], { purpose: "cover" }, setUploadPct);
+      const { promise } = uploadMediaWithProgress<MediaAsset>(file, { purpose: "cover" }, setUploadPct);
       const uploaded = await promise;
       onUploadedCustomCover(uploaded);
     } catch (err) {
@@ -130,7 +130,11 @@ export function VideoCoverScrubber({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             className="hidden"
-            onChange={(e) => { void handleUploadCustomCover(e.target.files); e.target.value = ""; }}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              void handleUploadCustomCover(file);
+            }}
           />
           {customCoverAsset && (
             <img src={customCoverAsset.preview_url} alt="Reels Cover" className="w-32 aspect-[9/16] rounded-xl object-cover" style={{ border: "1px solid var(--color-hairline)" }} />
